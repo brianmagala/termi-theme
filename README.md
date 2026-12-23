@@ -16,11 +16,18 @@ machine only.
 
 ## Use
 
-    termi-theme                 # menu
+    termi-theme                 # menu, inside a moving border of $ signs
     termi-theme list
     termi-theme apply matrix
     termi-theme rain            # any key stops it
+    termi-theme loading         # $ signs running round a square, clockwise
     termi-theme reset           # back to your original colors
+
+In a window of at least 80x24 the menu opens on its own screen, framed by $
+signs with a bright trail running clockwise round the edge. Press a key to
+choose (no Enter needed); the menu stays open, so you can try one theme after
+another. q or Esc closes it and prints what was changed. Smaller windows get a
+plain menu.
 
 Do not use sudo to run it: colors are a per-user setting.
 
