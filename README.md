@@ -1,7 +1,9 @@
 # TermiTheme
 
-Hacker-style color themes for Linux terminals: `matrix`, `ghost`, `bloodmoon`,
-`cyberpunk` and `amber`. Works with QTerminal (Kali's default) and GNOME Terminal.
+Hacker-style color themes for terminals: `matrix`, `ghost`, `bloodmoon`,
+`cyberpunk` and `amber`. On Linux it works with QTerminal (Kali's default) and
+GNOME Terminal; on Windows with Windows Terminal and classic cmd and PowerShell
+windows.
 
 ## Install
 
@@ -28,12 +30,34 @@ Do not use sudo to run it: colors are a per-user setting.
     sudo apt remove termi-theme
     sudo ./setup-repo.sh --remove
 
+## Windows
+
+Put `termi-theme.cmd` and `termi_theme.ps1` in one folder, open cmd or
+PowerShell there and run:
+
+    .\termi-theme.cmd install
+
+Then open a new window. `termi-theme` now works in both cmd and PowerShell, with
+the same commands as on Linux. No administrator rights are needed.
+
+- Windows Terminal changes right away, in every open window. Profiles that set
+  their own color scheme keep it. The first apply saves a copy of your settings
+  as `settings.json.termi-theme-backup` next to the original.
+- cmd and PowerShell windows outside Windows Terminal (the classic console) pick
+  up the theme when you open a new one. Windows started from a shortcut that
+  stores its own colors, such as the Start menu's Windows PowerShell, keep them.
+
+To uninstall, run `termi-theme uninstall`: it resets your colors, removes the
+files and takes the folder off your PATH.
+
 ## Files
 
 - `termi-theme`: Bash front end (menu, matrix rain)
 - `termi_theme.py`: Python engine (themes, apply, reset). Add themes to `THEMES`.
 - `build-deb.sh`: builds the package
 - `setup-repo.sh`: publishes it to the local apt repository
+- `termi-theme.cmd`: Windows launcher, works from cmd and PowerShell
+- `termi_theme.ps1`: Windows engine. Keep its themes in step with `termi_theme.py`.
 
-To release an update, raise `VERSION` in `termi_theme.py`, run both scripts again,
-then `sudo apt install termi-theme`.
+To release an update, raise `VERSION` in `termi_theme.py` and `$Version` in
+`termi_theme.ps1`, run both scripts again, then `sudo apt install termi-theme`.
