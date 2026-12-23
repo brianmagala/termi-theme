@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# termi-theme: menu, matrix rain and command front end for termi_theme.py
+set -euo pipefail
+
+here="$(dirname "$(readlink -f "$0")")"
+engine="$here/termi_theme.py"
+[[ -f $engine ]] || engine=/usr/lib/termi-theme/termi_theme.py
+
+run_engine() { python3 "$engine" "$@"; }
+
+banner() {
+    printf '\033[1;32m'
+    cat <<'ART'
+ _____                   _     _____ _
+|_   _|__ _ __ _ __ ___ (_)   |_   _| |__   ___ _ __ ___   ___
+  | |/ _ \ '__| '_ ` _ \| |_____| | | '_ \ / _ \ '_ ` _ \ / _ \
+  | |  __/ |  | | | | | | |_____| | | | | |  __/ | | | | |  __/
+  |_|\___|_|  |_| |_| |_|_|     |_| |_| |_|\___|_| |_| |_|\___|
+ART
+    printf '\033[0m\n'
+}
+
+usage() {
+    cat <<'HELP'
+Usage: termi-theme [command]
+
+  (no command)    open the menu
+  list            show all themes
+  apply <theme>   apply a theme, e.g. termi-theme apply matrix
+  reset           restore your original colors
+  rain            matrix rain (press any key to stop)
+  help            show this help
+  --version       show the version
+HELP
+}
+
+rain() {
+    [[ -t 0 && -t 1 ]] || { echo "rain needs an interactive terminal" >&2; return 1; }
+    local chars='01ABCDEF$#@%&*+=<>?/' rows cols i y tail frame
+    local -a drops
+    read -r rows cols < <(stty size)
+    trap 'printf "\033[0m\033[?25h\033[?1049l"' EXIT
+    trap 'exit 130' INT TERM
+    printf '\033[?1049h\033[?25l\033[2J'
+    for ((i = 1; i <= cols; i += 2)); do drops[i]=$((RANDOM % rows + 1)); done
+    until read -rsn1 -t 0.05; do
+        frame=''
+        for ((i = 1; i <= cols; i += 2)); do
+            y=${drops[i]}
+            # bright head, green body behind it, erased tail
+            ((y >= 1 && y <= rows)) && frame+="\033[${y};${i}H\033[1;97m${chars:RANDOM % ${#chars}:1}"
+            ((y > 1 && y - 1 <= rows)) &&
+                frame+="\033[$((y - 1));${i}H\033[0;32m${chars:RANDOM % ${#chars}:1}"
+            tail=$((y - 14))
+            ((tail >= 1 && tail <= rows)) && frame+="\033[${tail};${i}H "
+            drops[i]=$((tail > rows ? 1 - RANDOM % 10 : y + 1))
+        done
+        printf '%b' "$frame"
+    done
+}
+
+menu() {
+    local choice n
+    local -a names
+    mapfile -t names < <(run_engine names)
+    banner
+    run_engine list
+    echo
+    for n in "${!names[@]}"; do printf '  [%d] %s\n' "$((n + 1))" "${names[n]}"; done
+    printf '  [m] matrix rain\n  [r] reset to original\n  [q] quit\n\n'
+    read -rp 'termi-theme > ' choice || return 0
+    case $choice in
+        m) rain ;;
+        r) run_engine reset ;;
+        q | '') ;;
+        *)
+            if [[ $choice =~ ^[1-9]$ ]] && ((choice <= ${#names[@]})); then
+                run_engine apply "${names[choice - 1]}"
+            else
+                echo "Unknown choice: $choice" >&2
+                return 1
+            fi
+            ;;
+    esac
+}
+
+case ${1:-menu} in
+    menu) menu ;;
+    rain) rain ;;
+    help | -h | --help) usage ;;
+    list | names | apply | reset | --version) run_engine "$@" ;;
+    *) usage >&2; exit 2 ;;
+esac
