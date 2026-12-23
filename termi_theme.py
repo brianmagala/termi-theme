@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 # palette: black red green yellow blue magenta cyan white, then bright versions
 THEMES = {
@@ -47,6 +47,12 @@ THEMES = {
         "bg": "#0f0800", "fg": "#ffb000",
         "palette": "#1c1000 #ff5a36 #d4a017 #ffcc33 #e08e00 #ff8c42 #f0c060 #ffe0a3 "
                    "#7f6030 #ff8566 #f2c230 #ffdd66 #ffae33 #ffab73 #ffd98a #fff4db",
+    },
+    "hackers-pub": {
+        "about": "Neon hacker den: green with electric accents",
+        "bg": "#0a0d0f", "fg": "#39ff14",
+        "palette": "#151b20 #ff2e5f #39ff14 #ffe740 #00a8ff #ff2bd6 #00f0ff #c5d1db "
+                   "#56636e #ff6b8f #8aff6e #fff38a #5cc8ff #ff7ae6 #73f7ff #ffffff",
     },
 }
 
@@ -181,7 +187,7 @@ def cmd_list():
         swatch = "".join("\033[48;2;{};{};{}m  ".format(*rgb(c))
                          for c in [theme["bg"], theme["fg"], *colors(theme)[1:7]])
         mark = "*" if current == f"TermiTheme-{name}" else " "
-        print(f"{mark} {name:<10} {swatch}\033[0m  {theme['about']}")
+        print(f"{mark} {name:<11} {swatch}\033[0m  {theme['about']}")
 
 
 def cmd_apply(name):

@@ -7,7 +7,7 @@
 # windows only). Keep THEMES in step with termi_theme.py.
 
 $ErrorActionPreference = 'Stop'
-$Version = '1.0.0'
+$Version = '1.1.0'
 $E = [char]27
 
 # palette: black red green yellow blue magenta cyan white, then bright versions
@@ -22,6 +22,8 @@ $Themes = [ordered]@{
         Palette = -split '#1b0b3b #ff2a6d #05ffa1 #fcee0c #2d9bff #ff4fd8 #01f9ff #d9cdf5 #6b5a99 #ff6b98 #6dffc6 #fff66b #7abfff #ff8ae6 #83fcff #ffffff' }
     amber     = @{ About = '1980s amber CRT monitor'; Bg = '#0f0800'; Fg = '#ffb000'
         Palette = -split '#1c1000 #ff5a36 #d4a017 #ffcc33 #e08e00 #ff8c42 #f0c060 #ffe0a3 #7f6030 #ff8566 #f2c230 #ffdd66 #ffae33 #ffab73 #ffd98a #fff4db' }
+    'hackers-pub' = @{ About = 'Neon hacker den: green with electric accents'; Bg = '#0a0d0f'; Fg = '#39ff14'
+        Palette = -split '#151b20 #ff2e5f #39ff14 #ffe740 #00a8ff #ff2bd6 #00f0ff #c5d1db #56636e #ff6b8f #8aff6e #fff38a #5cc8ff #ff7ae6 #73f7ff #ffffff' }
 }
 
 $StateDir = Join-Path $env:LOCALAPPDATA 'termi-theme'
@@ -297,7 +299,7 @@ function Show-List {
             $swatch += "$E[48;2;$r;$g;${b}m  "
         }
         $mark = if ($current -eq $name) { '*' } else { ' ' }
-        Say ("{0} {1,-10} {2}$E[0m  {3}" -f $mark, $name, $swatch, $theme.About)
+        Say ("{0} {1,-11} {2}$E[0m  {3}" -f $mark, $name, $swatch, $theme.About)
     }
 }
 

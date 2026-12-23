@@ -1,7 +1,7 @@
 # TermiTheme
 
 Hacker-style color themes for terminals: `matrix`, `ghost`, `bloodmoon`,
-`cyberpunk` and `amber`. On Linux it works with QTerminal (Kali's default) and
+`cyberpunk`, `amber` and `hackers-pub`. On Linux it works with QTerminal (Kali's default) and
 GNOME Terminal; on Windows with Windows Terminal and classic cmd and PowerShell
 windows.
 
