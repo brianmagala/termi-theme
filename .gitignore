@@ -1,2 +1,5 @@
 dist/
 __pycache__/
+*.pyc
+# The private release-signing key made by packaging/make-signing-key.sh
+packaging/gnupg/

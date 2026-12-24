@@ -1,0 +1,44 @@
+{
+  "matrix": {
+    "about": "Classic green phosphor on black",
+    "bg": "#000000", "fg": "#00ff41",
+    "palette": ["#0d0208", "#ff3b3b", "#00c936", "#b6e300", "#00a86b", "#5fd38d", "#2ee6a6", "#b8f5c4",
+                "#3f6b4a", "#ff6b6b", "#00ff41", "#dcff50", "#19e68c", "#8dffb5", "#7dffd0", "#eaffee"]
+  },
+  "ghost": {
+    "about": "Icy cyan on midnight blue",
+    "bg": "#050b14", "fg": "#9be8ff",
+    "palette": ["#0a1422", "#ff5370", "#2ee6a6", "#ffd166", "#3fa7ff", "#b18cff", "#00e5ff", "#cfeefc",
+                "#4d6a88", "#ff7d93", "#6dffc8", "#ffe29a", "#7cc4ff", "#cdb3ff", "#7af2ff", "#ffffff"]
+  },
+  "bloodmoon": {
+    "about": "Red team crimson on black",
+    "bg": "#0a0000", "fg": "#ff5c5c",
+    "palette": ["#1a0505", "#ff2222", "#c9a227", "#ff9f1c", "#ff6b6b", "#e0529c", "#ff8c69", "#f5cccc",
+                "#7d4545", "#ff5555", "#e8c547", "#ffbf69", "#ff9494", "#ff85c0", "#ffb199", "#fff0f0"]
+  },
+  "cyberpunk": {
+    "about": "Neon pink and cyan on deep purple",
+    "bg": "#0d0221", "fg": "#f2e9ff",
+    "palette": ["#1b0b3b", "#ff2a6d", "#05ffa1", "#fcee0c", "#2d9bff", "#ff4fd8", "#01f9ff", "#d9cdf5",
+                "#6b5a99", "#ff6b98", "#6dffc6", "#fff66b", "#7abfff", "#ff8ae6", "#83fcff", "#ffffff"]
+  },
+  "amber": {
+    "about": "1980s amber CRT monitor",
+    "bg": "#0f0800", "fg": "#ffb000",
+    "palette": ["#1c1000", "#ff5a36", "#d4a017", "#ffcc33", "#e08e00", "#ff8c42", "#f0c060", "#ffe0a3",
+                "#7f6030", "#ff8566", "#f2c230", "#ffdd66", "#ffae33", "#ffab73", "#ffd98a", "#fff4db"]
+  },
+  "hackers-pub": {
+    "about": "Neon hacker den: green with electric accents",
+    "bg": "#0a0d0f", "fg": "#39ff14",
+    "palette": ["#151b20", "#ff2e5f", "#39ff14", "#ffe740", "#00a8ff", "#ff2bd6", "#00f0ff", "#c5d1db",
+                "#56636e", "#ff6b8f", "#8aff6e", "#fff38a", "#5cc8ff", "#ff7ae6", "#73f7ff", "#ffffff"]
+  },
+  "prism": {
+    "about": "Mixed neon spectrum on deep space black",
+    "bg": "#07060f", "fg": "#f5f3ff", "cursor": "#ff3df2",
+    "palette": ["#1a1830", "#ff3366", "#2bff88", "#ffd23f", "#3d8bff", "#c86bff", "#19e3ff", "#e8e6f5",
+                "#5a5679", "#ff7a9c", "#7dffb8", "#ffe680", "#82b4ff", "#e0a6ff", "#8cf2ff", "#ffffff"]
+  }
+}

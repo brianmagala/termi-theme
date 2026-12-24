@@ -1,0 +1,98 @@
+name: Release
+
+# Push a tag such as v2.0.0 to publish that version. With a GPG_PRIVATE_KEY
+# secret (see packaging/make-signing-key.sh) the checksums are signed and a
+# signed apt repository is published on GitHub Pages; without it, the release
+# is published unsigned and the apt repository is skipped.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the version in the code
+        run: |
+          version=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' termi_theme.py)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME, code says $version"; exit 1; }
+      - name: Tests
+        run: python3 -m unittest discover -s tests
+      - name: Import the signing key
+        id: key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          if [ -n "$GPG_PRIVATE_KEY" ]; then
+            printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No GPG_PRIVATE_KEY secret: the release will not be signed."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build
+        env:
+          GPG_KEY: ${{ steps.key.outputs.signed == 'true' && 'default' || '' }}
+        run: ./build-release.sh
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          awk -v v="$version" '$0 ~ "^## " v " " { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          cat notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "termi-theme ${GITHUB_REF_NAME#v}" --notes-file notes.md \
+            dist/termi-theme_*_all.deb dist/termi-theme_*_windows.zip dist/termi-theme.json dist/SHA256SUMS \
+            $(ls dist/SHA256SUMS.asc 2>/dev/null)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  apt:
+    needs: release
+    if: needs.release.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Build the signed apt repository
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          mkdir -p site/apt
+          cp dist/termi-theme_*_all.deb site/apt/
+          cd site/apt
+          apt-ftparchive packages . > Packages
+          gzip -9kn Packages
+          apt-ftparchive -o APT::FTPArchive::Release::Origin=termi-theme \
+            -o APT::FTPArchive::Release::Label=termi-theme \
+            -o APT::FTPArchive::Release::Suite=stable \
+            -o APT::FTPArchive::Release::Codename=stable release . > Release
+          gpg --batch --yes --clearsign -o InRelease Release
+          gpg --batch --yes --armor --detach-sign -o Release.gpg Release
+          gpg --armor --export > termi-theme.asc
+          printf '<!doctype html><meta charset="utf-8"><title>termi-theme apt repository</title><p>See <a href="https://github.com/brianmagala/termi-theme#install">github.com/brianmagala/termi-theme</a>.</p>\n' > index.html
+          cp index.html ../index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
