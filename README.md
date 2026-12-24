@@ -28,7 +28,9 @@
   - it recolors itself in each theme as you move through the list, with a
     preview of your terminal beside it;
   - a border of `$` signs with two comets running round it;
-  - a logo that decrypts itself, and a Game of Life glider.
+  - a logo that decrypts itself, and a Game of Life glider;
+  - it fits the window, from 60×16 up: small ones get a compact menu, big ones
+    a longer preview and a panel with your system and the theme's colors.
 - **Snake you can play:** press `n` in the menu, or run `termi-theme snake`.
   It speeds up as you score, and your best score is kept.
 - **The install sequence:** applying a theme plays its boot screen, then a
@@ -64,11 +66,22 @@ Unzip it, open cmd or PowerShell in the folder and run:
 Open a new window, and `termi-theme` works in both cmd and PowerShell. No
 administrator rights are needed.
 
-### From source (any Linux with Python 3.8 or newer)
+### From source
+
+On any Linux with Python 3.8 or newer:
 
     git clone https://github.com/brianmagala/termi-theme
     cd termi-theme
     ./termi-theme
+
+On Windows with [Git](https://git-scm.com/download/win), in cmd or PowerShell:
+
+    git clone https://github.com/brianmagala/termi-theme
+    cd termi-theme
+    .\termi-theme.cmd setup
+
+Then open a new window and run `termi-theme`. To try it without installing,
+run `.\termi-theme.cmd` instead of the `setup` line.
 
 ## Use
 
@@ -164,7 +177,7 @@ To skip it, use `termi-theme apply`, add `--no-fx`, or put `"fx": false` in
   - the first apply backs up every setting it changes;
   - `reset` restores those settings and deletes the files termi-theme created;
   - `doctor` shows everything termi-theme found and changed.
-- **Readable:** the Linux version is about 2,900 lines of standard-library
+- **Readable:** the Linux version is about 3,000 lines of standard-library
   Python, and the Windows version one PowerShell script. Neither has
   dependencies.
 - **Verifiable:** every release has a `SHA256SUMS` file. See
@@ -180,7 +193,9 @@ sets its own color scheme keeps it. In Konsole, only the default profile
 changes.
 
 **The menu says the window is too small.**
-The live menu needs 80×24. Smaller windows get a plain numbered menu.
+The live menu needs 60×16 (61×16 on Windows), and drops the big logo below
+80×24. Smaller windows get a plain numbered menu. Very wide windows also show
+a panel with your system and the theme's colors.
 
 **Does it work over SSH?**
 Yes. The window recolor and the menu work in any terminal that understands

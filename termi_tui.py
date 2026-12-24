@@ -11,6 +11,7 @@ import datetime
 import getpass
 import json
 import os
+import platform
 import random
 import re
 import select
@@ -710,9 +711,78 @@ def preview_lines(theme, user, host, height):
     if height <= 5:
         return (top[1:] + palette)[-height:] if height < 4 else top[1:height - 1] + palette
     room = height - len(top) - len(palette)
-    return top + middle[:room] + palette
+    lines = top + middle[:room]
+    spare = room - len(middle)
+    for extra in preview_extras(s, p, plain) if spare > 0 else []:
+        if len(extra) <= spare:              # tall windows: whole samples only
+            lines += extra
+            spare -= len(extra)
+    return lines + palette
 
 
+def preview_extras(s, p, plain):
+    """More samples for tall windows, in the order they are added: code, a diff, a log."""
+    def command(text):
+        return [("└─", s(p[2])), ("$ ", s(p[12], True)), (text, plain)]
+
+    key, name, string, note = s(p[5]), s(p[12]), s(p[3]), s(p[8])
+    return [
+        [[], command("cat probe.py"),
+         [("def ", key), ("probe", name), ("(host, port=", plain), ("443", s(p[6])), ("):", plain),
+          ("  # is it open?", note)],
+         [("    with ", key), ("socket.", plain), ("create_connection", name), ("((host, port)) ", plain),
+          ("as ", key), ("s:", plain)],
+         [("        return ", key), ('f"open: {', string), ("s.getpeername()", plain), ('}"', string)]],
+        [[], command("git diff"),
+         [("@@ -1,2 +1,3 @@", s(p[6]))],
+         [("-timeout = 30", s(p[1]))],
+         [("+timeout = 2", s(p[2]))],
+         [("+retries = 3", s(p[2]))]],
+        [[], command("tail -2 auth.log"),
+         [("12:04:31 ", note), ("INFO  ", s(p[2])), ("session opened for user root", plain)],
+         [("12:04:34 ", note), ("WARN  ", s(p[3], True)), ("3 failed logins from 10.10.14.7", plain)]],
+    ]
+
+
+def contrast(a, b):
+    """The WCAG contrast ratio of two colors, from 1 to 21."""
+    def light(color):
+        parts = [v / 255 for v in engine.rgb(color)]
+        r, g, b = (v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in parts)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    high, low = sorted((light(a), light(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def os_name():
+    try:
+        with open("/etc/os-release", encoding="utf-8") as lines:
+            for line in lines:
+                if line.startswith("PRETTY_NAME="):
+                    return line.split("=", 1)[1].strip().strip("\"'")
+    except OSError:
+        pass
+    return platform.system() or "unknown"
+
+
+def info_lines(name, theme, facts, height):
+    """The panel beside the preview in wide windows: this machine and the theme."""
+    p = theme["palette"]
+    rows = facts + [("Theme", name + (" (yours)" if theme.get("user") else "")),
+                    ("Contrast", f"{contrast(theme['fg'], theme['bg']):.1f}:1")]
+    lines = [[(f"{label:<11}", look.second_n), (value, look.text)] for label, value in rows]
+    lines += [[(f"{label:<11}", look.second_n), ("██ ", tc(theme[key], theme["bg"])), (theme[key], look.soft)]
+              for label, key in (("Background", "bg"), ("Text", "fg"), ("Cursor", "cursor"))]
+    if height >= len(lines) + 9:             # all 16 colors, or none of them
+        lines.append([])
+        for i in range(8):
+            lines.append([part for n in (i, i + 8) for part in
+                          ((f"{n:>2} ", look.dim), ("██ ", tc(p[n], theme["bg"])), (f"{p[n]}   ", look.soft))])
+    return lines[:height]
+
+
+PREVIEW_ROWS = 12         # the preview without extras
 _preview_cache = {}
 
 
@@ -1319,10 +1389,25 @@ def snake():
 
 # --- the live menu -------------------------------------------------------------
 
+MIN_ROWS, MIN_COLS = 16, 60       # the compact menu; the full one starts at 24 by 80
+
+
+def can_animate():
+    return sys.stdin.isatty() and sys.stdout.isatty() and os.environ.get("TERM") != "dumb"
+
+
 def live_ok():
     rows, cols = term_size()
-    return (sys.stdin.isatty() and sys.stdout.isatty() and os.environ.get("TERM") != "dumb"
-            and rows >= 24 and cols >= 80)
+    return can_animate() and rows >= MIN_ROWS and cols >= MIN_COLS
+
+
+def short_name(name, width):
+    """A theme name in exactly `width` columns. Long ones lose their middle, not
+    their end, so my-long-theme-1 and my-long-theme-2 still look different."""
+    if len(name) > width:
+        tail = width // 3
+        name = name[:width - 1 - tail] + "…" + name[-tail:]
+    return name.ljust(width)
 
 
 class LiveMenu:
@@ -1335,6 +1420,7 @@ class LiveMenu:
         self.scroll = 0
         self.user, self.host = whoami()
         self.targets = engine.detected_terminals()
+        self.facts = [("System", os_name()), ("Shell", os.path.basename(os.environ.get("SHELL", "")) or "unknown")]
         self.logo, self.life = Logo(ART["logo"]), Life()
         self.msg = ("", "Pick a theme: ↑↓ and Enter, a number, or a click.", "second_n")
         self.log, self.hits = [], []
@@ -1349,7 +1435,8 @@ class LiveMenu:
         self.rows, self.cols = rows, cols = term_size()
         self.cv.resize(rows, cols)
         write("\033[0m\033[2J")
-        self.small = rows < 24 or cols < 80
+        self.small = rows < MIN_ROWS or cols < MIN_COLS
+        self.compact = rows < 24 or cols < 80      # a one-line title instead of the logo
         if self.small:
             self.border = None
             return
@@ -1357,21 +1444,31 @@ class LiveMenu:
         self.x0, self.W = 2, cols - 4
         self.logo_top = 2 if rows >= 30 else 1
         shadow = 1 if rows >= 28 else 0
-        self.tag_row = self.logo_top + 5 + shadow
+        self.tag_row = 1 if self.compact else self.logo_top + 5 + shadow
         self.status_row, self.msg_row, self.keys_row = rows - 2, rows - 3, rows - 4
         self.mid_top, self.mid_bot = self.tag_row + 1, self.keys_row - 1
         avail = self.mid_bot - self.mid_top + 1
         n = len(self.names)
-        self.A = min(8, max(3, avail - 1 - n))
+        if self.compact:                 # the demo snake only gets rows nothing else needs
+            spare = avail - 1 - max(n, PREVIEW_ROWS)
+            self.A = min(8, spare) if spare >= 3 else 0
+        else:
+            self.A = min(8, max(3, avail - 1 - n))
         self.sep_row = self.mid_top + self.A
         self.L = avail - 1 - self.A
         cells = self.W // 2
-        if not self.snake or (self.snake.w, self.snake.h) != (cells, self.A):
+        if self.A and (not self.snake or (self.snake.w, self.snake.h) != (cells, self.A)):
             self.snake = Snake(cells, self.A)
         self.arena_x = self.x0 + (self.W - 2 * cells) // 2
-        self.LW = 34 if self.W >= 100 else 30
+        self.swatches = self.W >= 70
+        self.LW = 37 if self.W >= 100 else 30 if self.swatches else 20
         self.px = self.x0 + self.LW + 2
-        self.PW = min(self.W - self.LW - 2, 76)
+        rest = self.W - self.LW - 2
+        self.PW, self.SW = min(rest, 76), 0
+        if rest >= 93:                   # room for the system panel too
+            self.PW = min(rest - 36, 76)
+            self.SW = min(rest - self.PW - 2, 44)
+        self.sx = self.px + self.PW + 2
 
     # drawing
     def draw(self, t):
@@ -1382,7 +1479,7 @@ class LiveMenu:
         cv.clear()
         self.hits = []
         if self.small:
-            for i, (text, style) in enumerate((("termi-theme needs 80×24 or more", look.gold_b),
+            for i, (text, style) in enumerate(((f"termi-theme needs {MIN_COLS}×{MIN_ROWS} or more", look.gold_b),
                                                (f"this window is {self.cols}×{self.rows}", look.text),
                                                ("enlarge it, or press q", look.second_n))):
                 cv.put(self.rows // 2 - 1 + i, max(0, (self.cols - width(text)) // 2), text, style)
@@ -1392,9 +1489,10 @@ class LiveMenu:
             boot, start = self.boot
             boot.draw(cv, 1, 1, self.rows - 2, self.cols - 2, time.monotonic() - start)
             return
-        self.draw_header(t)
+        (self.draw_title if self.compact else self.draw_header)(t)
         if self.mode == "menu":
-            self.draw_arena(t)
+            if self.A:
+                self.draw_arena(t)
             self.draw_lists(t)
         elif self.mode == "install":
             self.draw_console(t)
@@ -1419,6 +1517,16 @@ class LiveMenu:
         if shown < total or int(t * 2) % 2 == 0:
             cv.put(self.tag_row, x, "█", look.accent_n)
 
+    def draw_title(self, t):
+        cv, name, end = self.cv, "TERMI-THEME", self.x0 + self.W
+        sweep, x = int(t * 14) % 45, self.x0 + 1
+        for i, char in enumerate(name):
+            x = cv.put(self.tag_row, x, char, look.glint if i == sweep else look.logo[i * 6 // len(name)])
+        x = cv.put(self.tag_row, x, f" v{VERSION}", look.gold_b)
+        x = cv.segs(self.tag_row, x, [(" · ", look.dim), ("hacker-grade terminal themes", look.white_b)], end)
+        if x + len(URL) + 3 <= end:
+            cv.put(self.tag_row, end - len(URL) - 1, URL, look.second_n)
+
     def draw_arena(self, t):
         self.snake.draw(self.cv, self.mid_top, self.arena_x, t)
         for row in range(self.mid_top, self.mid_top + self.A):
@@ -1432,7 +1540,10 @@ class LiveMenu:
         label = f" PREVIEW · {self.names[self.sel]} "
         cv.put(self.sep_row, self.px, label, look.second_b)
         score = f" n: play snake · best {self.best} "
-        if self.px + len(label) + len(score) + 2 < self.x0 + self.W:
+        used = self.px + len(label)
+        if self.SW:
+            used = cv.put(self.sep_row, self.sx, " SYSTEM ", look.second_b)
+        if used + len(score) + 2 < self.x0 + self.W:
             cv.put(self.sep_row, self.x0 + self.W - len(score) - 1, score, look.dim)
         top, h = self.sep_row + 1, self.L
         if self.sel < self.scroll:
@@ -1451,17 +1562,24 @@ class LiveMenu:
             arrow_color = look.accent if int(t * 3) % 2 else look.white
             x = cv.put(row, self.x0, " ► " if chosen else "   ", tc(arrow_color, bg, True))
             x = cv.put(row, x, f"{idx + 1} " if idx < 9 else "  ", tc(look.second, bg))
-            x = cv.put(row, x, f"{name:<13}"[:13], tc(look.white if chosen else look.fg, bg, chosen))
-            for color in [data["bg"], data["fg"], *data["palette"][1:7]]:
-                x = cv.put(row, x, "█", tc(color, bg))
+            x = cv.put(row, x, short_name(name, self.LW - (17 if self.swatches else 7)), tc(look.white if chosen else look.fg, bg, chosen))
+            if self.swatches:
+                x = cv.put(row, x, " ", tc(look.fg, bg))
+                for color in [data["bg"], data["fg"], *data["palette"][1:7]]:
+                    x = cv.put(row, x, "█", tc(color, bg))
+                x += 1
             if name == self.current:
-                cv.put(row, x + 1, "●", tc(look.accent, bg, True))
+                cv.put(row, x, "●", tc(look.accent, bg, True))
             self.hits.append((row, self.x0, self.x0 + self.LW, ("theme", idx)))
         if self.scroll:
             cv.put(top, self.x0 + self.LW - 1, "▲", look.gold_b)
         if self.scroll + h < len(self.names):
             cv.put(top + h - 1, self.x0 + self.LW - 1, "▼", look.gold_b)
         draw_preview(cv, top, self.px, h, self.PW, theme, self.user, self.host)
+        if self.SW:
+            facts = self.facts + [("Window", f"{self.cols}×{self.rows}")]
+            for i, line in enumerate(info_lines(self.names[self.sel], theme, facts, h)):
+                cv.segs(top + i, self.sx + 1, line, self.sx + self.SW)
         for row in range(top, top + h):
             self.hits.append((row, self.px, self.px + self.PW, ("install", self.sel)))
 
@@ -1498,6 +1616,8 @@ class LiveMenu:
         if self.mode == "menu":
             items = [("↑↓", "select"), ("⏎", "install"), ("x", "random"), ("n", "play snake"),
                      ("r", "reset"), ("q", "quit")]
+            if self.W < 70:
+                del items[0]             # the message line names the arrow keys
             x = self.x0
             for key, label in items:
                 start = x
@@ -1513,17 +1633,13 @@ class LiveMenu:
         cv.put(self.msg_row, self.x0, (icon + " " if icon else "") + text, getattr(look, style),
                self.x0 + self.W)
         spinner = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[int(t * 10) % 10]
-        clock = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        x = cv.put(self.status_row, self.x0, spinner + " ", look.accent_b)
-        x = cv.put(self.status_row, x, "ONLINE ", look.accent_b)
-        x = cv.put(self.status_row, x, f"{self.user}@{self.host}", look.blue_b)
-        x = cv.put(self.status_row, x, "  │  ", look.dark)
-        x = cv.put(self.status_row, x, "active ", look.dim)
-        x = cv.put(self.status_row, x, self.current or "none", look.magenta_b)
+        clock = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S" if self.W >= 76 else "%H:%M:%S")
         right = self.x0 + self.W - len(clock)
         targets = ", ".join(self.targets) or "this window"
-        x = cv.put(self.status_row, x, "  │  ", look.dark)
-        cv.put(self.status_row, x, targets, look.dim, right - 2)
+        cv.segs(self.status_row, self.x0, [
+            (spinner + " ONLINE ", look.accent_b), (f"{self.user}@{self.host}", look.blue_b), ("  │  ", look.dark),
+            ("active ", look.dim), (self.current or "none", look.magenta_b), ("  │  ", look.dark),
+            (targets, look.dim)], right - 2)
         cv.put(self.status_row, right, clock, look.gold_n)
 
     # actions
@@ -1628,8 +1744,9 @@ class LiveMenu:
         self.border.tick()
         if self.frame % 4 == 0:
             self.life.step()
-        if self.mode == "menu" and self.frame % 2 == 0:
-            self.snake.step()
+        if self.mode == "menu":
+            if self.A and self.frame % 2 == 0:
+                self.snake.step()
         elif self.mode == "install":
             self.console.pump(now)
         elif self.mode == "boot" and now - self.boot[1] > self.boot[0].end:
@@ -1690,6 +1807,9 @@ def plain_menu():
     for i, name in enumerate(names[:9], 1):
         print(f"  [{i}] {name}")
     print("  [x] random theme\n  [n] play snake\n  [r] reset to original\n  [q] quit\n")
+    rows, cols = term_size()
+    if can_animate() and not live_ok():
+        print(f"This window is {cols}×{rows}; the live menu needs {MIN_COLS}×{MIN_ROWS} or more.\n")
     try:
         choice = input("termi-theme > ").strip()
     except EOFError:

@@ -2,7 +2,7 @@
 # Smoke tests for termi_theme.ps1. Run: pwsh -File tests/smoke.ps1
 # The first part runs anywhere PowerShell does (CI runs it on Linux too);
 # the second needs Windows, and changes and then restores HKCU\Console and
-# the PROMPT user variable, so run it on a test machine or a CI runner.
+# the PROMPT and Path user variables, so run it on a test machine or a CI runner.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("termi-smoke-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -74,6 +74,31 @@ try {
     }
     Check 'boot screen: drawn in every theme at every size' $drawn
     Check 'every theme has its own accent' ($accents.Count -eq 7)
+
+    $m = @{ Themes = $themes; Names = @($themes.Keys); Current = 'prism'; Sel = 6; Scroll = 0; Mode = 'menu'; Who = 'me@pc'
+        Targets = 'this window'; Facts = @(, @('System', (Get-OsName))); Best = 0; Msg = ''; MsgKind = ''; Life = (New-Life); LogoWidth = 62 }
+    $m.Reveal = New-Reveal ($Art.logo.Count * 62)
+    $wrong = @(foreach ($rows in 16, 20, 23, 24, 30, 44) { foreach ($cols in 60, 73, 80, 112, 135, 136, 156) {
+        $m.L = Get-Layout $m $rows $cols
+        $m.Border = Get-BorderCells $rows $cols
+        if ($m.L.A) { $m.Snake = New-Snake $m.L.Cells $m.L.A }
+        Set-Look $themes['prism']
+        Show-Screen $m 2.0
+        $text = $Buf.ToString(); [void]$Buf.Clear()
+        $places = [regex]::Matches($text, "$E\[(\d+);(\d+)H")
+        $outside = @($places | Where-Object { [int]$_.Groups[1].Value -gt $rows -or [int]$_.Groups[2].Value -gt $cols }).Count
+        if ($outside -or $text -notmatch 'PREVIEW' -or ($text -match ' SYSTEM ') -ne ($cols -ge 136)) { "${cols}x$rows" }
+    } })
+    Check "menu: drawn at every size $wrong" (-not $wrong)
+    Check 'menu: too small below 60x16' ((Get-Layout $m 15 100).Small -and (Get-Layout $m 40 59).Small -and -not (Get-Layout $m 16 60).Small)
+    $lines = Get-PreviewLines $themes['prism'] 40
+    $tall = @(foreach ($line in $lines) { @(foreach ($seg in $line) { $seg[0] }) -join '' }) -join "`n"
+    Check 'menu: tall windows preview more' ($tall -match 'probe.ps1' -and $tall -match 'git diff' -and $tall -match 'auth.log')
+    $long = 1..9 | ForEach-Object { "my-very-long-theme-$_" }
+    $short = foreach ($width in 13, 14, 20) { $long | ForEach-Object { Get-ShortName $_ $width } }
+    Check 'menu: long theme names stay apart' (@($short | Select-Object -Unique).Count -eq 27 -and
+        (Get-ShortName 'prism' 13) -eq 'prism        ' -and $short[0].Length -eq 13)
+    Check 'contrast: black on white is 21' ([math]::Abs((Get-Contrast '#000000' '#ffffff') - 21) -lt 0.001)
 
     $game = New-Game 10 8
     $game.Food = 0
@@ -150,6 +175,35 @@ try {
         foreach ($command in 'list', 'doctor', 'names', '--version', 'export prism kitty', 'preview prism') {
             $out = & $cmd @($command -split ' ')
             Check "cmd launcher: $command" ($LASTEXITCODE -eq 0 -and $out)
+        }
+
+        # setup and uninstall, starting from: the PATH of a new Windows account (one
+        # entry), a longer one, none, and one that setup in 1.1.0 damaged.
+        $rawPath = { (Get-Item $envKey).GetValue('Path', '', 'DoNotExpandEnvironmentNames') }
+        $hadPath = (Get-Item $envKey).GetValueNames() -contains 'Path'
+        $pathBefore = & $rawPath
+        $kindBefore = if ($hadPath) { (Get-Item $envKey).GetValueKind('Path') }
+        $apps = '%USERPROFILE%\AppData\Local\Microsoft\WindowsApps'
+        try {
+            foreach ($case in @('one entry', "$apps;", $apps), @('several entries', "$apps;C:\tools", "$apps;C:\tools"),
+                @('no entries', '', ''), @('damaged by 1.1.0', "$apps$InstallDir", $apps)) {
+                $what, $start, $clean = $case
+                Set-ItemProperty -LiteralPath $envKey -Name Path -Value $start -Type ExpandString
+                & $cmd setup; $code = $LASTEXITCODE
+                & $cmd setup; $code += $LASTEXITCODE
+                $expected = (@($clean, $InstallDir) | Where-Object { $_ }) -join ';'
+                Check "setup: PATH with $what" ($code -eq 0 -and (& $rawPath) -eq $expected)
+                $installed = Join-Path $InstallDir 'termi-theme.cmd'
+                $out = & $installed --version
+                Check 'setup: the installed copy runs' ($LASTEXITCODE -eq 0 -and "$out" -match [regex]::Escape($Version))
+                $out = & $installed uninstall
+                Check 'uninstall: exits 0 and says where your themes are' ($LASTEXITCODE -eq 0 -and "$out".Contains($UserThemes))
+                Check 'uninstall: folder gone, PATH clean' (
+                    -not (Test-Path -LiteralPath $InstallDir) -and (& $rawPath) -eq $clean)
+            }
+        } finally {
+            if ($hadPath) { Set-ItemProperty -LiteralPath $envKey -Name Path -Value $pathBefore -Type $kindBefore }
+            else { Remove-ItemProperty -LiteralPath $envKey -Name Path }
         }
     } else {
         Write-Host 'skip Windows-only checks (not on Windows)'

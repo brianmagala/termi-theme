@@ -39,7 +39,7 @@ $Ch = @{
     Arrow = [string][char]0x25BA; Bullet = [string][char]0x25CF; Line = [string][char]0x2500
     Corner = [string][char]0x250C; Foot = [string][char]0x2514; Bar = [string][char]0x2502
     Shade = [string][char]0x2591; Up = [string][char]0x2191; Down = [string][char]0x2193
-    Times = [string][char]0x00D7
+    Times = [string][char]0x00D7; Cut = [string][char]0x2026
 }
 
 # --- colors: everything wears one theme --------------------------------------
@@ -1085,13 +1085,91 @@ function Get-PreviewLines($theme, [int]$height) {
     if ($height -le 2) { return , @($palette | Select-Object -First $height) }
     if ($height -le 5) { return , @(@($top[1..2]) + $palette | Select-Object -Last $height) }
     $room = $height - $top.Count - $palette.Count
-    , @($top + @($middle | Select-Object -First $room) + $palette)
+    $lines = $top + @($middle | Select-Object -First $room)
+    $spare = $room - $middle.Count
+    if ($spare -gt 0) {
+        foreach ($extra in (Get-PreviewExtras $p $bg $plain)) {
+            if ($extra.Count -le $spare) { $lines += $extra; $spare -= $extra.Count }   # whole samples only
+        }
+    }
+    , @($lines + $palette)
+}
+
+function Get-PreviewExtras($p, [string]$bg, [string]$plain) {
+    # More samples for tall windows, in the order they are added: code, a diff, a log.
+    $key = Tc $p[5] $bg; $name = Tc $p[12] $bg; $string = Tc $p[3] $bg; $note = Tc $p[8] $bg
+    $red = Tc $p[1] $bg; $green = Tc $p[2] $bg; $cyan = Tc $p[6] $bg
+    $blank = , @(' ', $plain)
+    $foot = @("$($Ch.Foot)$($Ch.Line)", $green), @('$ ', (Tc $p[12] $bg -Bold))
+    $code = @(
+        , $blank
+        , ($foot + , @('type probe.ps1', $plain))
+        , @(@('function ', $key), @('Test-Port', $name), @('($Target, $Port = ', $plain), @('443', $cyan), @(') {', $plain), @('  # is it open?', $note))
+        , @(, @('    "checking ${Target}:$Port"', $string))
+        , @(@('    Test-NetConnection', $name), @(' $Target -Port $Port }', $plain))
+    )
+    $diff = @(
+        , $blank
+        , ($foot + , @('git diff', $plain))
+        , @(, @('@@ -1,2 +1,3 @@', $cyan))
+        , @(, @('-timeout = 30', $red))
+        , @(, @('+timeout = 2', $green))
+        , @(, @('+retries = 3', $green))
+    )
+    $log = @(
+        , $blank
+        , ($foot + , @('type auth.log', $plain))
+        , @(@('12:04:31 ', $note), @('INFO  ', $green), @('session opened for user admin', $plain))
+        , @(@('12:04:34 ', $note), @('WARN  ', (Tc $p[3] $bg -Bold)), @('3 failed logins from 10.10.14.7', $plain))
+    )
+    $code, $diff, $log
+}
+
+function Get-Contrast([string]$a, [string]$b) {
+    # The WCAG contrast ratio of two colors, from 1 to 21.
+    $light = foreach ($color in $a, $b) {
+        $v = @(foreach ($part in (Get-Rgb $color)) {
+            $x = $part / 255
+            if ($x -le 0.03928) { $x / 12.92 } else { [math]::Pow(($x + 0.055) / 1.055, 2.4) }
+        })
+        0.2126 * $v[0] + 0.7152 * $v[1] + 0.0722 * $v[2]
+    }
+    ([math]::Max($light[0], $light[1]) + 0.05) / ([math]::Min($light[0], $light[1]) + 0.05)
+}
+
+function Get-OsName {
+    $os = [Environment]::OSVersion
+    if (-not $IsWindowsHost) { return $os.VersionString }
+    "Windows $(if ($os.Version.Build -ge 22000) { 11 } else { 10 }) (build $($os.Version.Build))"
+}
+
+function Get-InfoLines([string]$name, $theme, $facts, [int]$height) {
+    # The panel beside the preview in wide windows: this machine and the theme.
+    $ratio = [string]::Format([Globalization.CultureInfo]::InvariantCulture, '{0:0.0}:1', (Get-Contrast $theme.Fg $theme.Bg))
+    $rows = $facts + @(, @('Theme', "$name$(if ($theme.User) { ' (yours)' })")) + @(, @('Contrast', $ratio))
+    $square = $Ch.Block * 2 + ' '
+    $lines = @(foreach ($row in $rows) { , @(@(('{0,-11}' -f $row[0]), $CSecond), @($row[1], $CText)) })
+    $lines += @(foreach ($row in @('Background', $theme.Bg), @('Text', $theme.Fg), @('Cursor', $theme.Cursor)) {
+        , @(@(('{0,-11}' -f $row[0]), $CSecond), @($square, (Tc $row[1] $theme.Bg)), @($row[1], $CSoft))
+    })
+    if ($height -ge $lines.Count + 9) {      # all 16 colors, or none of them
+        $lines += , @(, @(' ', $CText))
+        for ($i = 0; $i -lt 8; $i++) {
+            $lines += , @(foreach ($n in $i, ($i + 8)) {
+                , @(('{0,2} ' -f $n), $CDim); , @($square, (Tc $theme.Palette[$n] $theme.Bg)); , @("$($theme.Palette[$n])   ", $CSoft)
+            })
+        }
+    }
+    , @($lines | Select-Object -First $height)
 }
 
 function Show-Preview($theme, [int]$top, [int]$left, [int]$h, [int]$w) {
     $base = Tc $theme.Fg $theme.Bg
     for ($r = 0; $r -lt $h; $r++) { Clear-Row ($top + $r) $left $w $base }
-    $lines = Get-PreviewLines $theme $h
+    Show-Lines (Get-PreviewLines $theme $h) $top $left $w
+}
+
+function Show-Lines($lines, [int]$top, [int]$left, [int]$w) {
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $x = $left + 1; $room = $w - 2
         foreach ($seg in $lines[$i]) {
@@ -1838,33 +1916,72 @@ function Show-PreviewCommand([string]$name, $theme) {
 
 # --- the live menu ------------------------------------------------------------------
 
+$MinRows = 16; $MinCols = 60     # the compact menu; the full one starts at 24 by 80
+$PreviewRows = 12                # the preview without extras
+
 function Test-LiveMenu {
     -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected -and
-        [Console]::WindowWidth -ge 81 -and [Console]::WindowHeight -ge 24
+        [Console]::WindowWidth -gt $MinCols -and [Console]::WindowHeight -ge $MinRows
 }
 
-function Get-Layout($m) {
-    $L = @{ Rows = [Console]::WindowHeight; Cols = [Console]::WindowWidth - 1 }
-    $L.Small = $L.Rows -lt 24 -or $L.Cols -lt 80
+# A theme name in exactly $width columns. Long ones lose their middle, not their
+# end, so my-long-theme-1 and my-long-theme-2 still look different.
+function Get-ShortName([string]$name, [int]$width) {
+    if ($name.Length -gt $width) {
+        $tail = [int][math]::Floor($width / 3)
+        $name = $name.Substring(0, $width - 1 - $tail) + $Ch.Cut + $name.Substring($name.Length - $tail)
+    }
+    $name.PadRight($width)
+}
+
+function Get-Layout($m, [int]$rows = [Console]::WindowHeight, [int]$cols = [Console]::WindowWidth - 1) {
+    $L = @{ Rows = $rows; Cols = $cols }
+    $L.Small = $rows -lt $MinRows -or $cols -lt $MinCols
+    $L.Compact = $rows -lt 24 -or $cols -lt 80      # a one-line title instead of the logo
     if ($L.Small) { return $L }
-    $L.X0 = 2; $L.W = $L.Cols - 4
-    $L.LogoTop = if ($L.Rows -ge 30) { 2 } else { 1 }
-    $L.Shadow = $L.Rows -ge 28
-    $L.TagRow = $L.LogoTop + 5 + [int]$L.Shadow
-    $L.Status = $L.Rows - 2; $L.Msg = $L.Rows - 3; $L.Keys = $L.Rows - 4
+    $L.X0 = 2; $L.W = $cols - 4
+    $L.LogoTop = if ($rows -ge 30) { 2 } else { 1 }
+    $L.Shadow = $rows -ge 28
+    $L.TagRow = if ($L.Compact) { 1 } else { $L.LogoTop + 5 + [int]$L.Shadow }
+    $L.Status = $rows - 2; $L.Msg = $rows - 3; $L.Keys = $rows - 4
     $L.MidTop = $L.TagRow + 1; $L.MidBot = $L.Keys - 1
     $avail = $L.MidBot - $L.MidTop + 1
     $n = $m.Names.Count
-    $L.A = [math]::Min(8, [math]::Max(3, $avail - 1 - $n))
+    if ($L.Compact) {                # the demo snake only gets rows nothing else needs
+        $spare = $avail - 1 - [math]::Max($n, $PreviewRows)
+        $L.A = if ($spare -ge 3) { [math]::Min(8, $spare) } else { 0 }
+    } else { $L.A = [math]::Min(8, [math]::Max(3, $avail - 1 - $n)) }
     $L.Sep = $L.MidTop + $L.A
     $L.L = $avail - 1 - $L.A
     $L.Cells = [int][math]::Floor($L.W / 2)
     $L.ArenaX = $L.X0 + [int][math]::Floor(($L.W - 2 * $L.Cells) / 2)
-    $L.LW = if ($L.W -ge 100) { 34 } else { 30 }
+    $L.Swatches = $L.W -ge 70
+    $L.LW = if ($L.W -ge 100) { 37 } elseif ($L.Swatches) { 30 } else { 20 }
     $L.Px = $L.X0 + $L.LW + 2
-    $L.PW = [math]::Min($L.W - $L.LW - 2, 76)
+    $rest = $L.W - $L.LW - 2
+    $L.PW = [math]::Min($rest, 76); $L.SW = 0
+    if ($rest -ge 93) {              # room for the system panel too
+        $L.PW = [math]::Min($rest - 36, 76)
+        $L.SW = [math]::Min($rest - $L.PW - 2, 44)
+    }
+    $L.Sx = $L.Px + $L.PW + 2
     $L.LogoX = $L.X0 + [math]::Max(0, [int][math]::Floor(($L.W - 75) / 2))
     $L
+}
+
+function Show-Title($m, [double]$t) {
+    # The compact menu's one line in place of the logo.
+    $L = $m.L; $buf = $script:Buf
+    $name = 'TERMI-THEME'
+    $sweep = [int][math]::Floor($t * 14) % 45
+    Put $L.TagRow ($L.X0 + 1) '' ''
+    for ($i = 0; $i -lt $name.Length; $i++) {
+        [void]$buf.Append($(if ($i -eq $sweep) { $CGlint } else { $LogoStyles[[int][math]::Floor($i * 6 / $name.Length)] })).Append($name[$i])
+    }
+    [void]$buf.Append($CGoldB).Append(" v$Version").Append($CDim).Append(" $($Ch.Dot) ").Append($CWhiteB).Append('hacker-grade terminal themes')
+    $x = $L.X0 + 1 + $name.Length + 2 + $Version.Length + 3 + 28
+    $end = $L.X0 + $L.W
+    if ($x + $Url.Length + 3 -le $end) { Put $L.TagRow ($end - $Url.Length - 1) $CSecond $Url }
 }
 
 function Show-Logo($m, [double]$t) {
@@ -1928,24 +2045,35 @@ function Show-List($m) {
         Clear-Row $row $L.X0 $L.LW (Tc $Look.Fg $bg)
         $arrow = if ($chosen) { " $($Ch.Arrow) " } else { '   ' }
         $num = if ($idx -lt 9) { "$($idx + 1) " } else { '  ' }
-        $label = ('{0,-13}' -f $m.Names[$idx]).Substring(0, 13)
+        $label = Get-ShortName $m.Names[$idx] ($L.LW - $(if ($L.Swatches) { 17 } else { 7 }))
         Put $row $L.X0 (Tc $Look.Accent $bg -Bold) $arrow
         [void]$script:Buf.Append((Tc $Look.Second $bg)).Append($num).Append($(if ($chosen) { Tc $Look.White $bg -Bold } else { Tc $Look.Fg $bg })).Append($label)
-        foreach ($color in @($theme.Bg, $theme.Fg) + $theme.Palette[1..6]) {
-            [void]$script:Buf.Append((Tc $color $bg)).Append($Ch.Block)
+        $gap = ''
+        if ($L.Swatches) {
+            [void]$script:Buf.Append(' ')
+            foreach ($color in @($theme.Bg, $theme.Fg) + $theme.Palette[1..6]) {
+                [void]$script:Buf.Append((Tc $color $bg)).Append($Ch.Block)
+            }
+            $gap = ' '
         }
-        if ($m.Names[$idx] -eq $m.Current) { [void]$script:Buf.Append((Tc $Look.Accent $bg -Bold)).Append(" $($Ch.Bullet)") }
+        if ($m.Names[$idx] -eq $m.Current) { [void]$script:Buf.Append((Tc $Look.Accent $bg -Bold)).Append("$gap$($Ch.Bullet)") }
     }
     if ($m.Scroll) { Put $top ($L.X0 + $L.LW - 1) $CGoldB '^' }
     if ($m.Scroll + $h -lt $m.Names.Count) { Put ($top + $h - 1) ($L.X0 + $L.LW - 1) $CGoldB 'v' }
     Show-Preview $m.Themes[$name] $top $L.Px $h $L.PW
+    if ($L.SW) {
+        Put $L.Sep $L.Sx $CSecondB ' SYSTEM '
+        $facts = $m.Facts + @(, @('Window', "$($L.Cols + 1)$($Ch.Times)$($L.Rows)"))
+        Show-Lines (Get-InfoLines $name $m.Themes[$name] $facts $h) $top $L.Sx $L.SW
+    }
 }
 
 function Show-GameHint($m) {
     $L = $m.L
     $hint = " n: play snake $($Ch.Dot) best $($m.Best) "
     $label = " PREVIEW $($Ch.Dot) $($m.Names[$m.Sel]) "
-    if ($L.Px + $label.Length + $hint.Length + 2 -lt $L.X0 + $L.W) {
+    $used = if ($L.SW) { $L.Sx + 8 } else { $L.Px + $label.Length }
+    if ($used + $hint.Length + 2 -lt $L.X0 + $L.W) {
         Put $L.Sep ($L.X0 + $L.W - $hint.Length - 1) $CDim $hint
     }
 }
@@ -1956,6 +2084,7 @@ function Show-Footer($m) {
     if ($m.Mode -eq 'menu') {
         $items = @(@("$($Ch.Up)$($Ch.Down)", 'select'), @('Enter', 'install'), @('x', 'random'), @('n', 'play snake'),
             @('r', 'reset'), @('q', 'quit'))
+        if ($L.W -lt 70) { $items = $items[1..5] }   # the message line names the arrow keys
         $x = $L.X0
         foreach ($item in $items) {
             Put $L.Keys $x $CGoldB $item[0]
@@ -1976,7 +2105,7 @@ function Show-Status($m, [double]$t) {
     $L = $m.L
     $spinner = '|/-\'[[int][math]::Floor($t * 10) % 4]
     Put $L.Status $L.X0 $CAccentB $spinner
-    $clock = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+    $clock = (Get-Date).ToString($(if ($L.W -ge 76) { 'yyyy-MM-dd HH:mm:ss' } else { 'HH:mm:ss' }))
     if ($clock -eq $m.Clock) { return }
     $m.Clock = $clock
     $right = $L.X0 + $L.W - $clock.Length
@@ -2038,7 +2167,7 @@ function Show-Screen($m, [double]$t) {
     $L = $m.L
     [void]$script:Buf.Append("$CText$E[2J")
     if ($L.Small) {
-        $lines = @(@($CGoldB, "termi-theme needs 80$($Ch.Times)24 or more"), @($CText, "this window is $($L.Cols + 1)$($Ch.Times)$($L.Rows)"), @($CSecond, 'enlarge it, or press q'))
+        $lines = @(@($CGoldB, "termi-theme needs $($MinCols + 1)$($Ch.Times)$MinRows or more"), @($CText, "this window is $($L.Cols + 1)$($Ch.Times)$($L.Rows)"), @($CSecond, 'enlarge it, or press q'))
         for ($i = 0; $i -lt 3; $i++) {
             $text = $lines[$i][1]
             Put-Clip ([int][math]::Floor($L.Rows / 2) - 1 + $i) ([math]::Max(0, [int][math]::Floor(($L.Cols - $text.Length) / 2))) $lines[$i][0] $text $L.Cols
@@ -2047,12 +2176,15 @@ function Show-Screen($m, [double]$t) {
     }
     Show-Border $m.Border
     $m.LogoDrawn = $false
-    Show-Logo $m $t
-    Show-Life $m.Life $L.LogoTop ($L.LogoX + 65)
-    Show-Tagline $m $true
+    if ($L.Compact) { Show-Title $m $t }
+    else {
+        Show-Logo $m $t
+        Show-Life $m.Life $L.LogoTop ($L.LogoX + 65)
+        Show-Tagline $m $true
+    }
     switch ($m.Mode) {
         'menu' {
-            Show-Snake $m.Snake $L.MidTop $L.ArenaX $t -Floor
+            if ($L.A) { Show-Snake $m.Snake $L.MidTop $L.ArenaX $t -Floor }
             Show-List $m
             Show-GameHint $m
         }
@@ -2148,6 +2280,7 @@ function Start-LiveMenu([bool]$fx) {
     $m.Reveal = New-Reveal ($script:Art.logo.Count * $logoWidth)
     $m.LogoWidth = $logoWidth
     $m.Who = Get-Who
+    $m.Facts = @(@('System', (Get-OsName)), @('Shell', "PowerShell $($PSVersionTable.PSVersion)"))
     $m.Targets = @(Get-Targets) -join ', '
     if (-not $m.Targets) { $m.Targets = 'this window' }
     $ctrlC = [Console]::TreatControlCAsInput
@@ -2164,7 +2297,7 @@ function Start-LiveMenu([bool]$fx) {
                 $m.L = Get-Layout $m
                 if (-not $m.L.Small) {
                     $m.Border = Get-BorderCells $m.L.Rows $m.L.Cols
-                    if (-not $m.Snake -or $m.Snake.W -ne $m.L.Cells -or $m.Snake.H -ne $m.L.A) { $m.Snake = New-Snake $m.L.Cells $m.L.A }
+                    if ($m.L.A -and (-not $m.Snake -or $m.Snake.W -ne $m.L.Cells -or $m.Snake.H -ne $m.L.A)) { $m.Snake = New-Snake $m.L.Cells $m.L.A }
                 }
                 $m.Redraw = $true
             }
@@ -2183,7 +2316,7 @@ function Start-LiveMenu([bool]$fx) {
                 Step-Border $m.Border
                 switch ($m.Mode) {
                     'menu' {
-                        if ($tick % 2 -eq 0) { Step-Snake $m.Snake; Show-Snake $m.Snake $L.MidTop $L.ArenaX $t }
+                        if ($L.A -and $tick % 2 -eq 0) { Step-Snake $m.Snake; Show-Snake $m.Snake $L.MidTop $L.ArenaX $t }
                     }
                     'install' {
                         Step-Console $m.Con $t
@@ -2198,9 +2331,12 @@ function Start-LiveMenu([bool]$fx) {
                     }
                 }
                 if ($m.Mode -ne 'boot') {
-                    if ($tick % 4 -eq 0) { Step-Life $m.Life; Show-Life $m.Life $L.LogoTop ($L.LogoX + 65) }
-                    Show-Logo $m $t
-                    if ($tick % 10 -eq 0) { Show-Tagline $m ([int][math]::Floor($t * 2) % 2 -eq 0) }
+                    if ($L.Compact) { Show-Title $m $t }
+                    else {
+                        if ($tick % 4 -eq 0) { Step-Life $m.Life; Show-Life $m.Life $L.LogoTop ($L.LogoX + 65) }
+                        Show-Logo $m $t
+                        if ($tick % 10 -eq 0) { Show-Tagline $m ([int][math]::Floor($t * 2) % 2 -eq 0) }
+                    }
                     if ($tick % 2 -eq 0) { Show-Status $m $t }
                 }
             }
@@ -2256,6 +2392,10 @@ function Show-Menu($themes) {
     $names = @($themes.Keys)
     for ($i = 0; $i -lt [math]::Min(9, $names.Count); $i++) { Say ('  [{0}] {1}' -f ($i + 1), $names[$i]) }
     Say "  [x] random theme`n  [n] play snake`n  [r] reset to original`n  [q] quit`n"
+    if (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected -and -not (Test-LiveMenu)) {
+        $size = "$([Console]::WindowWidth)$($Ch.Times)$([Console]::WindowHeight)"
+        Say "This window is $size; the live menu needs $($MinCols + 1)$($Ch.Times)$MinRows or more.`n"
+    }
     [Console]::Out.Write('termi-theme > ')
     $choice = [Console]::In.ReadLine()
     if ($null -eq $choice) { return 0 }
@@ -2274,8 +2414,16 @@ function Show-Menu($themes) {
 
 # --- setup, doctor, help ------------------------------------------------------------
 
+# The entries of the user's PATH. Call it as @(Get-UserPath): PowerShell turns a
+# list of one into plain text, and adding to that glues two folders together.
+# Setup in 1.1.0 did so, hence the check for an entry with ours stuck to its end.
 function Get-UserPath {
-    @((Get-Item -LiteralPath $EnvKey).GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';' | Where-Object { $_ })
+    foreach ($part in (Get-Item -LiteralPath $EnvKey).GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';') {
+        if ($part.Length -gt $InstallDir.Length -and $part.EndsWith($InstallDir, 'OrdinalIgnoreCase')) {
+            $part.Substring(0, $part.Length - $InstallDir.Length)
+            $InstallDir
+        } elseif ($part) { $part }
+    }
 }
 
 function Set-UserPath([string[]]$parts) {
@@ -2293,8 +2441,9 @@ function Install-Self {
         # Files downloaded from the internet are marked, and PowerShell may refuse them.
         Get-ChildItem -LiteralPath $InstallDir | Unblock-File -ErrorAction SilentlyContinue
     }
-    $parts = Get-UserPath
-    if ($parts -notcontains $InstallDir) { Set-UserPath ($parts + $InstallDir) }
+    $parts = @(Get-UserPath)
+    if ($parts -notcontains $InstallDir) { $parts += $InstallDir }
+    Set-UserPath $parts
     Say "Installed to $InstallDir"
     Say 'Open a new cmd or PowerShell window, then run: termi-theme'
     0
@@ -2309,11 +2458,11 @@ function Uninstall-Self {
         [void](Sync-Shell $settings)
         Save-Settings $settings
     }
-    $parts = Get-UserPath
+    $parts = @(Get-UserPath)
     if ($parts -contains $InstallDir) { Set-UserPath @($parts | Where-Object { $_ -ne $InstallDir }) }
     if (Test-Path -LiteralPath $InstallDir) { Remove-Item -LiteralPath $InstallDir -Recurse -Force }
     if ((Test-Path -LiteralPath $StateDir) -and -not (Get-ChildItem -LiteralPath $StateDir)) { Remove-Item -LiteralPath $StateDir }
-    Say 'TermiTheme removed. Your own themes stay in ' + $UserThemes
+    Say "TermiTheme removed. Your own themes stay in $UserThemes"
     0
 }
 
