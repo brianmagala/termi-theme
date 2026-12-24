@@ -1814,7 +1814,9 @@ function Start-Snake {
 
 function Show-PreviewCommand([string]$name, $theme) {
     Enable-VT
-    $w = [math]::Min([math]::Max([Console]::WindowWidth, 40) - 2, 60)
+    # Windows has no window to measure when the output is piped or redirected.
+    $cols = try { [Console]::WindowWidth } catch { 80 }
+    $w = [math]::Min([math]::Max($cols, 40) - 2, 60)
     Set-Look $theme
     Say "$(Get-Ink $Look.Accent -Bold) PREVIEW $($Ch.Dot) $name$E[0m"
     $base = Tc $theme.Fg $theme.Bg
