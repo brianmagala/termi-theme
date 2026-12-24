@@ -75,6 +75,31 @@ try {
     Check 'boot screen: drawn in every theme at every size' $drawn
     Check 'every theme has its own accent' ($accents.Count -eq 7)
 
+    $m = @{ Themes = $themes; Names = @($themes.Keys); Current = 'prism'; Sel = 6; Scroll = 0; Mode = 'menu'; Who = 'me@pc'
+        Targets = 'this window'; Facts = @(, @('System', (Get-OsName))); Best = 0; Msg = ''; MsgKind = ''; Life = (New-Life); LogoWidth = 62 }
+    $m.Reveal = New-Reveal ($Art.logo.Count * 62)
+    $wrong = @(foreach ($rows in 16, 20, 23, 24, 30, 44) { foreach ($cols in 60, 73, 80, 112, 135, 136, 156) {
+        $m.L = Get-Layout $m $rows $cols
+        $m.Border = Get-BorderCells $rows $cols
+        if ($m.L.A) { $m.Snake = New-Snake $m.L.Cells $m.L.A }
+        Set-Look $themes['prism']
+        Show-Screen $m 2.0
+        $text = $Buf.ToString(); [void]$Buf.Clear()
+        $places = [regex]::Matches($text, "$E\[(\d+);(\d+)H")
+        $outside = @($places | Where-Object { [int]$_.Groups[1].Value -gt $rows -or [int]$_.Groups[2].Value -gt $cols }).Count
+        if ($outside -or $text -notmatch 'PREVIEW' -or ($text -match ' SYSTEM ') -ne ($cols -ge 136)) { "${cols}x$rows" }
+    } })
+    Check "menu: drawn at every size $wrong" (-not $wrong)
+    Check 'menu: too small below 60x16' ((Get-Layout $m 15 100).Small -and (Get-Layout $m 40 59).Small -and -not (Get-Layout $m 16 60).Small)
+    $lines = Get-PreviewLines $themes['prism'] 40
+    $tall = @(foreach ($line in $lines) { @(foreach ($seg in $line) { $seg[0] }) -join '' }) -join "`n"
+    Check 'menu: tall windows preview more' ($tall -match 'probe.ps1' -and $tall -match 'git diff' -and $tall -match 'auth.log')
+    $long = 1..9 | ForEach-Object { "my-very-long-theme-$_" }
+    $short = foreach ($width in 13, 14, 20) { $long | ForEach-Object { Get-ShortName $_ $width } }
+    Check 'menu: long theme names stay apart' (@($short | Select-Object -Unique).Count -eq 27 -and
+        (Get-ShortName 'prism' 13) -eq 'prism        ' -and $short[0].Length -eq 13)
+    Check 'contrast: black on white is 21' ([math]::Abs((Get-Contrast '#000000' '#ffffff') - 21) -lt 0.001)
+
     $game = New-Game 10 8
     $game.Food = 0
     Step-Game $game

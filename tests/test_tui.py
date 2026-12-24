@@ -150,6 +150,71 @@ class LookTest(unittest.TestCase):
         self.assertEqual(len(seen), 7)
 
 
+class MenuTest(unittest.TestCase):
+    def setUp(self):
+        self.size = (24, 80)
+        self.original = tui.term_size, tui.write, tui.engine.detected_terminals
+        tui.term_size, tui.write = lambda: self.size, lambda text: None
+        tui.engine.detected_terminals = lambda: ["QTerminal", "Kitty"]
+
+    def tearDown(self):
+        tui.term_size, tui.write, tui.engine.detected_terminals = self.original
+        tui.wear(tui.engine.load_themes(user=False)[tui.DEFAULT_THEME])
+
+    def screen(self, menu, size):
+        self.size = size
+        menu.layout()
+        for step in range(4):
+            menu.tick(0.0)
+            menu.draw(2.0 + step)
+        return ["".join(char for char in row if char != tui.TAIL) for row in menu.cv.ch]
+
+    def test_every_size(self):
+        menu = tui.LiveMenu(None, False)
+        for rows in (16, 17, 19, 20, 23, 24, 27, 30, 44, 60):
+            for cols in (60, 69, 73, 74, 79, 80, 104, 135, 136, 157, 220):
+                lines = self.screen(menu, (rows, cols))
+                text = "\n".join(lines)
+                for expected in ("THEMES", "PREVIEW", "matrix", "prism", "quit", "ONLINE"):
+                    self.assertIn(expected, text, (rows, cols))
+                self.assertTrue(all(line[0] == line[-1] == "$" for line in lines), (rows, cols))
+                self.assertEqual("TERMI-THEME" in text, rows < 24 or cols < 80, (rows, cols))
+                self.assertEqual("SYSTEM" in text, cols >= 136, (rows, cols))
+
+    def test_too_small_and_back(self):
+        menu = tui.LiveMenu(None, False)
+        for size in ((15, 100), (40, 59)):
+            self.assertIn("60×16 or more", "\n".join(self.screen(menu, size)))
+            self.assertTrue(menu.handle("x"))              # nothing is installed by accident
+            self.assertFalse(menu.handle("q"))
+        self.assertIn("THEMES", "\n".join(self.screen(menu, (16, 60))))
+
+    def test_preview_grows_with_the_window(self):
+        theme = tui.engine.load_themes(user=False)["prism"]
+        for height in range(1, 50):
+            self.assertLessEqual(len(tui.preview_lines(theme, "user", "host", height)), height)
+        tall = "".join(text for line in tui.preview_lines(theme, "user", "host", 40) for text, _ in line)
+        for expected in ("probe.py", "git diff", "auth.log"):
+            self.assertIn(expected, tall)
+
+    def test_long_names_stay_apart(self):
+        names = [f"my-very-long-theme-{n}" for n in range(1, 10)]        # 20 letters, the longest allowed
+        for width in (13, 14, 20):
+            short = [tui.short_name(name, width) for name in names]
+            self.assertEqual({len(name) for name in short}, {width})
+            self.assertEqual(len(set(short)), len(names))
+        self.assertEqual(tui.short_name("prism", 13), "prism        ")
+        menu = tui.LiveMenu(None, False)
+        menu.names[1] = names[0]
+        menu.themes[names[0]] = menu.themes["prism"]
+        for size, expected in (((16, 60), "my-very-…me-1 "), ((24, 80), "my-very-…me-1 "), ((30, 120), names[0])):
+            self.assertIn(expected, "\n".join(self.screen(menu, size)), size)
+
+    def test_contrast(self):
+        self.assertAlmostEqual(tui.contrast("#000000", "#ffffff"), 21)
+        self.assertAlmostEqual(tui.contrast("#777777", "#777777"), 1)
+
+
 class LifeTest(unittest.TestCase):
     def test_glider_travels(self):
         life = tui.Life(10)

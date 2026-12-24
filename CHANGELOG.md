@@ -12,6 +12,12 @@ All notable changes to termi-theme. Versions follow [Semantic Versioning](https:
   It also has the theme list with color swatches, a live preview of the
   selected theme, mouse support, and a status bar with the clock. The whole
   menu wears the colors of the theme you highlight.
+- **A menu for every window size:**
+  - from 60×16 up to 80×24, a compact menu with a one-line title;
+  - tall windows preview a code sample, a log and a git diff;
+  - wide windows add a panel with your system, the theme's contrast and all
+    its colors;
+  - in anything smaller, the plain menu gives the size the live one needs.
 - **Boot screen:** matrix rain, the logo, the `$` loader and the boot log in
   one scene, drawn in the theme's own colors. It plays when you install a
   theme and with `termi-theme splash`; `splash on` plays a short one whenever
