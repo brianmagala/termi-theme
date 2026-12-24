@@ -70,4 +70,6 @@ fi
 
 echo
 echo "Release files for v$version:"
-(cd dist && ls -l "$deb" "$zip" termi-theme.json SHA256SUMS SHA256SUMS.asc 2>/dev/null)
+files=("$deb" "$zip" termi-theme.json SHA256SUMS)
+if [[ -f dist/SHA256SUMS.asc ]]; then files+=(SHA256SUMS.asc); fi    # only signed releases have it
+(cd dist && ls -l "${files[@]}")

@@ -37,9 +37,10 @@ jobs:
           diff -u completions/termi-theme.bash /tmp/completion.bash
           diff -u completions/_termi-theme /tmp/completion.zsh
           diff -u completions/termi-theme.fish /tmp/completion.fish
-      - name: Build and install the .deb
+      - name: Build the release files and install the .deb
         run: |
-          ./build-deb.sh
+          ./build-release.sh
+          (cd dist && sha256sum -c SHA256SUMS)
           sudo apt-get install -y ./dist/termi-theme_*_all.deb
           termi-theme --version
           termi-theme list
