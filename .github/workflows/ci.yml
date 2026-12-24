@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            python: "3.8"
+          - os: ubuntu-latest
+            python: "3.12"
+          - os: ubuntu-latest
+            python: "3.13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Shellcheck
+        run: shellcheck termi-theme build-deb.sh build-release.sh setup-repo.sh packaging/make-signing-key.sh tools/make-demo.sh
+      - name: Completions are up to date
+        run: |
+          for shell in bash zsh fish; do python termi_theme.py completion "$shell" > "/tmp/completion.$shell"; done
+          diff -u completions/termi-theme.bash /tmp/completion.bash
+          diff -u completions/_termi-theme /tmp/completion.zsh
+          diff -u completions/termi-theme.fish /tmp/completion.fish
+      - name: Build and install the .deb
+        run: |
+          ./build-deb.sh
+          sudo apt-get install -y ./dist/termi-theme_*_all.deb
+          termi-theme --version
+          termi-theme list
+          termi-theme export prism kitty > /dev/null
+          man -w termi-theme
+      - name: PowerShell checks on Linux
+        shell: pwsh
+        run: ./tests/smoke.ps1
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) { Install-Module PSScriptAnalyzer -Force -Scope CurrentUser }
+          $issues = foreach ($file in 'termi_theme.ps1', 'tests/smoke.ps1') {
+            Invoke-ScriptAnalyzer -Path $file -Settings ./.github/PSScriptAnalyzerSettings.psd1
+          }
+          $issues | Format-Table -AutoSize -Wrap
+          if ($issues) { exit 1 }
+      - name: Smoke test with PowerShell 7
+        shell: pwsh
+        run: ./tests/smoke.ps1
+      - name: Smoke test with Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/smoke.ps1
+      - name: Commands through cmd
+        shell: cmd
+        run: |
+          call termi-theme.cmd --version || exit /b 1
+          call termi-theme.cmd list || exit /b 1
+          call termi-theme.cmd export prism windows-terminal || exit /b 1

@@ -1,0 +1,19 @@
+#compdef termi-theme
+# zsh completion for termi-theme
+_termi_theme() {
+    local -a commands themes
+    commands=(list apply install preview random reset export create import splash prompt auto snake doctor completion help)
+    themes=(${(f)"$(termi-theme names 2>/dev/null)"})
+    if (( CURRENT == 2 )); then _describe 'command' commands; return; fi
+    case $words[2] in
+        apply|install|preview) (( CURRENT == 3 )) && _describe 'theme' themes ;;
+        export) if (( CURRENT == 3 )); then _describe 'theme' themes
+                elif (( CURRENT == 4 )); then _values 'format' kitty alacritty konsole xfce4 windows-terminal wezterm iterm2 vscode xresources termux; fi ;;
+        import) _files ;;
+        splash) _values 'option' on off --quick ;;
+        prompt) _values 'option' on off ;;
+        auto) themes+=(off); _describe 'theme' themes ;;
+        completion) _values 'shell' bash zsh fish ;;
+    esac
+}
+_termi_theme "$@"

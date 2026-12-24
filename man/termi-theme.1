@@ -1,0 +1,137 @@
+.TH TERMI-THEME 1 "December 2026" "termi-theme 2.0.0" "User Commands"
+.SH NAME
+termi-theme \- hacker-grade color themes for your terminal
+.SH SYNOPSIS
+.B termi-theme
+.RI [ command ]
+.RI [ arguments ]
+.RB [ \-\-no\-fx ]
+.SH DESCRIPTION
+.B termi-theme
+applies color themes to the terminals you use and switches back to your
+original colors with one command.
+It supports QTerminal, GNOME Terminal, Kitty, Alacritty, Konsole and Xfce
+Terminal.
+Terminals that understand color escape codes change in the current window
+at once; the others change in new windows.
+.PP
+With no command it opens the live menu: a border of $ signs with two bright
+trails running clockwise, the TERMI\-THEME logo, a demo snake, the theme
+list with color swatches and a live preview of the selected theme.
+The whole menu is drawn in the colors of the theme you highlight.
+Windows smaller than 80x24 get a plain menu.
+.PP
+termi-theme needs no root and no network.
+Every change stays in your home folder, and
+.B termi-theme reset
+undoes it.
+Do not run it with sudo: colors are a per-user setting.
+.SH COMMANDS
+.TP
+.BI apply " theme"
+Apply a theme quietly, for scripts.
+.TP
+.BI install " theme"
+Apply a theme with its boot screen and the install sequence: a visual effect
+in the style of a package manager.
+Nothing is downloaded; the listed packages are the parts termi-theme writes,
+and the real apply runs at the "Setting up" step.
+.TP
+.BI preview " theme"
+Show how a theme looks without applying it.
+.TP
+.B list
+Show all themes. The current one is marked with *.
+.TP
+.B random
+Apply a random theme other than the current one.
+.TP
+.B reset
+Restore your original colors and remove the files termi-theme created.
+.TP
+.BI export " theme format"
+Print a theme for another terminal.
+Formats: kitty, alacritty, konsole, xfce4, windows-terminal, wezterm,
+iterm2, vscode, xresources, termux.
+.TP
+.BI create " name " "\fR[\fB\-\-from \fItheme\fR]"
+Start your own theme as a copy of another, in
+.IR ~/.config/termi-theme/themes/name.json .
+.TP
+.BI import " file"
+Add a theme file, or a Windows Terminal color scheme.
+.TP
+.BR splash " [" \-\-quick ]
+Play the boot screen in your theme's colors: matrix rain, the logo, the $
+loader, the boot log and your signature.
+.TP
+.BR "splash on" | off
+Play a short boot screen whenever an interactive terminal opens.
+.TP
+.BR "prompt on" | off
+Use a two-line hacker prompt in bash and zsh.
+.TP
+.BI auto " day night " "\fR[\fB\-\-day\-start \fIHH:MM\fR] [\fB\-\-night\-start \fIHH:MM\fR]"
+Switch between two themes with the time of day.
+.B auto off
+stops it.
+.TP
+.B snake
+Play snake in your theme's colors.
+Steer with the arrow keys or WASD; p pauses, q quits.
+Your best score is kept.
+.TP
+.B doctor
+Show what termi-theme found and what it changed.
+.TP
+.BR completion " bash" | zsh | fish
+Print a shell completion script.
+.SH MENU KEYS
+.TP
+.BR Up / Down ", " j / k ", " 1 \- 9
+Select a theme; Enter or a number installs it. The mouse works too.
+.TP
+.B x
+Random theme.
+.TP
+.B n
+Play snake.
+.TP
+.B r
+Reset to your original colors.
+.TP
+.BR q ", " Esc
+Quit. What changed is printed after the menu closes.
+.SH OPTIONS
+.TP
+.B \-\-no\-fx
+Skip the install animation and apply at once.
+Setting
+.B \(dqfx\(dq: false
+in the config file does the same every time.
+.SH FILES
+.TP
+.I ~/.config/termi-theme/themes/*.json
+Your own themes: name, about, bg, fg, cursor and a palette of 16 colors.
+.TP
+.I ~/.config/termi-theme/config.json
+Settings for splash, prompt, auto and fx, and your best snake score.
+.TP
+.I ~/.local/state/termi-theme/backup.json
+Your original settings, used by
+.BR reset .
+.TP
+.I /usr/share/termi-theme/themes.json
+The built-in themes.
+.SH EXIT STATUS
+0 on success, 1 when something could not be applied or read, 2 for a bad
+command line, 130 when interrupted.
+.SH EXAMPLES
+.nf
+termi-theme install prism
+termi-theme preview cyberpunk
+termi-theme auto amber matrix \-\-day\-start 08:00 \-\-night\-start 20:00
+termi-theme export hackers-pub kitty > ~/.config/kitty/hackers-pub.conf
+.fi
+.SH SEE ALSO
+https://github.com/brianmagala/termi-theme
