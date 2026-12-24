@@ -1924,6 +1924,13 @@ function Test-LiveMenu {
         [Console]::WindowWidth -gt $MinCols -and [Console]::WindowHeight -ge $MinRows
 }
 
+# The theme a number key stands for: 1 to 9, then 0 for the tenth; -1 for none.
+function Get-NumberIndex([string]$key, [int]$count) {
+    if ($key -cnotmatch '^[0-9]$') { return -1 }
+    $index = ([int]$key + 9) % 10
+    if ($index -lt $count) { $index } else { -1 }
+}
+
 # A theme name in exactly $width columns. Long ones lose their middle, not their
 # end, so my-long-theme-1 and my-long-theme-2 still look different.
 function Get-ShortName([string]$name, [int]$width) {
@@ -2044,7 +2051,7 @@ function Show-List($m) {
         $bg = if ($chosen) { $Look.Chosen } else { $Look.Bg }
         Clear-Row $row $L.X0 $L.LW (Tc $Look.Fg $bg)
         $arrow = if ($chosen) { " $($Ch.Arrow) " } else { '   ' }
-        $num = if ($idx -lt 9) { "$($idx + 1) " } else { '  ' }
+        $num = if ($idx -lt 10) { "$(($idx + 1) % 10) " } else { '  ' }
         $label = Get-ShortName $m.Names[$idx] ($L.LW - $(if ($L.Swatches) { 17 } else { 7 }))
         Put $row $L.X0 (Tc $Look.Accent $bg -Bold) $arrow
         [void]$script:Buf.Append((Tc $Look.Second $bg)).Append($num).Append($(if ($chosen) { Tc $Look.White $bg -Bold } else { Tc $Look.Fg $bg })).Append($label)
@@ -2260,7 +2267,8 @@ function Invoke-LiveKey($m, $key) {
         }
         'n' { Start-Play; $m.Best = Get-SnakeBest; $m.Size = '' }   # then lay the menu out afresh
         default {
-            if ($typed -match '^[1-9]$' -and [int]$typed -le $n) { Start-Install $m ([int]$typed - 1); $m.Redraw = $true }
+            $pick = Get-NumberIndex $typed $n
+            if ($pick -ge 0) { Start-Install $m $pick; $m.Redraw = $true }
         }
     }
     $true
@@ -2390,7 +2398,7 @@ function Show-Menu($themes) {
     Show-Themes $themes
     Say ''
     $names = @($themes.Keys)
-    for ($i = 0; $i -lt [math]::Min(9, $names.Count); $i++) { Say ('  [{0}] {1}' -f ($i + 1), $names[$i]) }
+    for ($i = 0; $i -lt [math]::Min(10, $names.Count); $i++) { Say ('  [{0}] {1}' -f (($i + 1) % 10), $names[$i]) }
     Say "  [x] random theme`n  [n] play snake`n  [r] reset to original`n  [q] quit`n"
     if (-not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected -and -not (Test-LiveMenu)) {
         $size = "$([Console]::WindowWidth)$($Ch.Times)$([Console]::WindowHeight)"
@@ -2407,7 +2415,8 @@ function Show-Menu($themes) {
         'q' { return 0 }
         '' { return 0 }
     }
-    if ($choice -match '^[1-9]$' -and [int]$choice -le $names.Count) { return Invoke-Apply $names[[int]$choice - 1] $themes }
+    $index = Get-NumberIndex $choice $names.Count
+    if ($index -ge 0) { return Invoke-Apply $names[$index] $themes }
     Warn "Unknown choice: $choice"
     1
 }

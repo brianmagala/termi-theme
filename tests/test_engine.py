@@ -75,8 +75,8 @@ class Sandbox(unittest.TestCase):
 class Themes(Sandbox):
     def test_builtin_themes(self):
         themes = self.tt.load_themes()
-        self.assertEqual(list(themes)[:7], ["matrix", "ghost", "bloodmoon", "cyberpunk", "amber",
-                                           "hackers-pub", "prism"])
+        self.assertEqual(list(themes)[:10], ["matrix", "ghost", "bloodmoon", "cyberpunk", "amber",
+                                           "hackers-pub", "prism", "synthwave", "ice", "toxic"])
         for theme in themes.values():
             self.assertEqual(len(theme["palette"]), 16)
         self.assertEqual(themes["prism"]["cursor"], "#ff3df2")

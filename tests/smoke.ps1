@@ -19,7 +19,7 @@ function Check([string]$what, [bool]$ok) {
 try {
     # --- anywhere ---------------------------------------------------------
     $themes = Get-Themes
-    Check 'seven built-in themes, prism among them' ($themes.Count -eq 7 -and $themes.Contains('prism'))
+    Check 'ten built-in themes, prism among them' ($themes.Count -eq 10 -and $themes.Contains('prism'))
     Check 'themes have 16 colors' (@($themes.Values | Where-Object { $_.Palette.Count -ne 16 }).Count -eq 0)
 
     foreach ($format in $Formats) {
@@ -73,7 +73,7 @@ try {
         }
     }
     Check 'boot screen: drawn in every theme at every size' $drawn
-    Check 'every theme has its own accent' ($accents.Count -eq 7)
+    Check 'every theme has its own accent' ($accents.Count -eq 10)
 
     $m = @{ Themes = $themes; Names = @($themes.Keys); Current = 'prism'; Sel = 6; Scroll = 0; Mode = 'menu'; Who = 'me@pc'
         Targets = 'this window'; Facts = @(, @('System', (Get-OsName))); Best = 0; Msg = ''; MsgKind = ''; Life = (New-Life); LogoWidth = 62 }
@@ -98,6 +98,8 @@ try {
     $short = foreach ($width in 13, 14, 20) { $long | ForEach-Object { Get-ShortName $_ $width } }
     Check 'menu: long theme names stay apart' (@($short | Select-Object -Unique).Count -eq 27 -and
         (Get-ShortName 'prism' 13) -eq 'prism        ' -and $short[0].Length -eq 13)
+    Check 'menu: number keys, 0 for the tenth theme' ((('1', '9', '0', 'a', '', '10' | ForEach-Object { Get-NumberIndex $_ 10 }) -join ' ') -eq '0 8 9 -1 -1 -1' -and
+        (Get-NumberIndex '0' 9) -eq -1)
     Check 'contrast: black on white is 21' ([math]::Abs((Get-Contrast '#000000' '#ffffff') - 21) -lt 0.001)
 
     $game = New-Game 10 8

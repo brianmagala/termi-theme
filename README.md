@@ -16,8 +16,8 @@
 
 ## Why termi-theme
 
-- **Seven themes:** matrix, ghost, bloodmoon, cyberpunk, amber, hackers-pub
-  and prism. Each one is tuned for bright text on a dark background.
+- **Ten themes:** matrix, ghost, bloodmoon, cyberpunk, amber, hackers-pub,
+  prism, synthwave, ice and toxic. Each one is tuned for bright text on a dark background.
 - **Each theme is the whole show:** its own boot screen (matrix rain, the
   decrypting logo and the `$` loader), its own menu colors and its own snake.
 - **Every terminal you have:** QTerminal (Kali's default), GNOME Terminal,
@@ -93,7 +93,8 @@ run `.\termi-theme.cmd` instead of the `setup` line.
     termi-theme snake                # play snake in your theme's colors
     termi-theme reset                # back to your original colors
 
-In the menu, use the arrow keys (or `j`/`k`) and Enter, or press a number.
+In the menu, use the arrow keys (or `j`/`k`) and Enter, or press a number
+(`0` is the tenth theme).
 On Linux you can also click a theme. Other keys:
 
 | Key | Does |

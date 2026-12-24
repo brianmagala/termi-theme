@@ -56,8 +56,9 @@ Maintainer: ${DEB_MAINTAINER:-brianmagala <254671138+brianmagala@users.noreply.g
 Homepage: https://github.com/brianmagala/termi-theme
 Description: hacker-grade color themes for your terminal
  Applies color themes such as matrix, ghost, bloodmoon, cyberpunk, amber,
- hackers-pub and prism to QTerminal, GNOME Terminal, Kitty, Alacritty,
- Konsole and Xfce Terminal, and switches back with one command.
+ hackers-pub, prism, synthwave, ice and toxic to QTerminal, GNOME Terminal,
+ Kitty, Alacritty, Konsole and Xfce Terminal, and switches back with one
+ command.
  .
  Comes with a live menu (moving \$ border, live previews), a boot screen for
  every theme, a playable snake, an optional hacker prompt for bash and zsh,
