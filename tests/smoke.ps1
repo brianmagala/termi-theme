@@ -196,8 +196,9 @@ try {
                 $installed = Join-Path $InstallDir 'termi-theme.cmd'
                 $out = & $installed --version
                 Check 'setup: the installed copy runs' ($LASTEXITCODE -eq 0 -and "$out" -match [regex]::Escape($Version))
-                & $installed uninstall
-                Check 'uninstall: folder gone, PATH clean' ($LASTEXITCODE -eq 0 -and
+                $out = & $installed uninstall
+                Check 'uninstall: exits 0 and says where your themes are' ($LASTEXITCODE -eq 0 -and "$out".Contains($UserThemes))
+                Check 'uninstall: folder gone, PATH clean' (
                     -not (Test-Path -LiteralPath $InstallDir) -and (& $rawPath) -eq $clean)
             }
         } finally {

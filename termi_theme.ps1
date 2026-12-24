@@ -2462,7 +2462,7 @@ function Uninstall-Self {
     if ($parts -contains $InstallDir) { Set-UserPath @($parts | Where-Object { $_ -ne $InstallDir }) }
     if (Test-Path -LiteralPath $InstallDir) { Remove-Item -LiteralPath $InstallDir -Recurse -Force }
     if ((Test-Path -LiteralPath $StateDir) -and -not (Get-ChildItem -LiteralPath $StateDir)) { Remove-Item -LiteralPath $StateDir }
-    Say 'TermiTheme removed. Your own themes stay in ' + $UserThemes
+    Say "TermiTheme removed. Your own themes stay in $UserThemes"
     0
 }
 

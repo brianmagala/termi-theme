@@ -58,6 +58,8 @@ All notable changes to termi-theme. Versions follow [Semantic Versioning](https:
   entry, as on a new Windows account, 1.1.0 joined its own folder onto that
   entry. `termi-theme` was then not found, and neither were the programs in
   the other folder. Running `setup` again, or `uninstall`, repairs it.
+- **Windows `uninstall`** no longer ends with "The system cannot find the path
+  specified" and an error code.
 
 ### Removed
 - The separate matrix rain and `$` loader (`rain`, `loading` and their menu
