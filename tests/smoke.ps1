@@ -2,7 +2,7 @@
 # Smoke tests for termi_theme.ps1. Run: pwsh -File tests/smoke.ps1
 # The first part runs anywhere PowerShell does (CI runs it on Linux too);
 # the second needs Windows, and changes and then restores HKCU\Console and
-# the PROMPT user variable, so run it on a test machine or a CI runner.
+# the PROMPT and Path user variables, so run it on a test machine or a CI runner.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("termi-smoke-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -150,6 +150,34 @@ try {
         foreach ($command in 'list', 'doctor', 'names', '--version', 'export prism kitty', 'preview prism') {
             $out = & $cmd @($command -split ' ')
             Check "cmd launcher: $command" ($LASTEXITCODE -eq 0 -and $out)
+        }
+
+        # setup and uninstall, starting from: the PATH of a new Windows account (one
+        # entry), a longer one, none, and one that setup in 1.1.0 damaged.
+        $rawPath = { (Get-Item $envKey).GetValue('Path', '', 'DoNotExpandEnvironmentNames') }
+        $hadPath = (Get-Item $envKey).GetValueNames() -contains 'Path'
+        $pathBefore = & $rawPath
+        $kindBefore = if ($hadPath) { (Get-Item $envKey).GetValueKind('Path') }
+        $apps = '%USERPROFILE%\AppData\Local\Microsoft\WindowsApps'
+        try {
+            foreach ($case in @('one entry', "$apps;", $apps), @('several entries', "$apps;C:\tools", "$apps;C:\tools"),
+                @('no entries', '', ''), @('damaged by 1.1.0', "$apps$InstallDir", $apps)) {
+                $what, $start, $clean = $case
+                Set-ItemProperty -LiteralPath $envKey -Name Path -Value $start -Type ExpandString
+                & $cmd setup; $code = $LASTEXITCODE
+                & $cmd setup; $code += $LASTEXITCODE
+                $expected = (@($clean, $InstallDir) | Where-Object { $_ }) -join ';'
+                Check "setup: PATH with $what" ($code -eq 0 -and (& $rawPath) -eq $expected)
+                $installed = Join-Path $InstallDir 'termi-theme.cmd'
+                $out = & $installed --version
+                Check 'setup: the installed copy runs' ($LASTEXITCODE -eq 0 -and "$out" -match [regex]::Escape($Version))
+                & $installed uninstall
+                Check 'uninstall: folder gone, PATH clean' ($LASTEXITCODE -eq 0 -and
+                    -not (Test-Path -LiteralPath $InstallDir) -and (& $rawPath) -eq $clean)
+            }
+        } finally {
+            if ($hadPath) { Set-ItemProperty -LiteralPath $envKey -Name Path -Value $pathBefore -Type $kindBefore }
+            else { Remove-ItemProperty -LiteralPath $envKey -Name Path }
         }
     } else {
         Write-Host 'skip Windows-only checks (not on Windows)'

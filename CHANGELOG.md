@@ -47,6 +47,12 @@ All notable changes to termi-theme. Versions follow [Semantic Versioning](https:
 - `reset` continues past a terminal it cannot restore, and leaves no empty
   files or folders behind.
 
+### Fixed
+- **Windows `setup` could damage PATH:** when the user PATH had only one
+  entry, as on a new Windows account, 1.1.0 joined its own folder onto that
+  entry. `termi-theme` was then not found, and neither were the programs in
+  the other folder. Running `setup` again, or `uninstall`, repairs it.
+
 ### Removed
 - The separate matrix rain and `$` loader (`rain`, `loading` and their menu
   entries). Both are now part of every theme's boot screen.

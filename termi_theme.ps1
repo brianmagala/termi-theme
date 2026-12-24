@@ -2274,8 +2274,16 @@ function Show-Menu($themes) {
 
 # --- setup, doctor, help ------------------------------------------------------------
 
+# The entries of the user's PATH. Call it as @(Get-UserPath): PowerShell turns a
+# list of one into plain text, and adding to that glues two folders together.
+# Setup in 1.1.0 did so, hence the check for an entry with ours stuck to its end.
 function Get-UserPath {
-    @((Get-Item -LiteralPath $EnvKey).GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';' | Where-Object { $_ })
+    foreach ($part in (Get-Item -LiteralPath $EnvKey).GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';') {
+        if ($part.Length -gt $InstallDir.Length -and $part.EndsWith($InstallDir, 'OrdinalIgnoreCase')) {
+            $part.Substring(0, $part.Length - $InstallDir.Length)
+            $InstallDir
+        } elseif ($part) { $part }
+    }
 }
 
 function Set-UserPath([string[]]$parts) {
@@ -2293,8 +2301,9 @@ function Install-Self {
         # Files downloaded from the internet are marked, and PowerShell may refuse them.
         Get-ChildItem -LiteralPath $InstallDir | Unblock-File -ErrorAction SilentlyContinue
     }
-    $parts = Get-UserPath
-    if ($parts -notcontains $InstallDir) { Set-UserPath ($parts + $InstallDir) }
+    $parts = @(Get-UserPath)
+    if ($parts -notcontains $InstallDir) { $parts += $InstallDir }
+    Set-UserPath $parts
     Say "Installed to $InstallDir"
     Say 'Open a new cmd or PowerShell window, then run: termi-theme'
     0
@@ -2309,7 +2318,7 @@ function Uninstall-Self {
         [void](Sync-Shell $settings)
         Save-Settings $settings
     }
-    $parts = Get-UserPath
+    $parts = @(Get-UserPath)
     if ($parts -contains $InstallDir) { Set-UserPath @($parts | Where-Object { $_ -ne $InstallDir }) }
     if (Test-Path -LiteralPath $InstallDir) { Remove-Item -LiteralPath $InstallDir -Recurse -Force }
     if ((Test-Path -LiteralPath $StateDir) -and -not (Get-ChildItem -LiteralPath $StateDir)) { Remove-Item -LiteralPath $StateDir }
