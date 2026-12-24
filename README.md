@@ -64,11 +64,22 @@ Unzip it, open cmd or PowerShell in the folder and run:
 Open a new window, and `termi-theme` works in both cmd and PowerShell. No
 administrator rights are needed.
 
-### From source (any Linux with Python 3.8 or newer)
+### From source
+
+On any Linux with Python 3.8 or newer:
 
     git clone https://github.com/brianmagala/termi-theme
     cd termi-theme
     ./termi-theme
+
+On Windows with [Git](https://git-scm.com/download/win), in cmd or PowerShell:
+
+    git clone https://github.com/brianmagala/termi-theme
+    cd termi-theme
+    .\termi-theme.cmd setup
+
+Then open a new window and run `termi-theme`. To try it without installing,
+run `.\termi-theme.cmd` instead of the `setup` line.
 
 ## Use
 
