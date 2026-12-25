@@ -114,6 +114,7 @@ class Look:
 TRAIL = 18                # length of the border's comets
 NOISE = "01$#@%&*<>/\\|=+;:{}[]"
 DEFAULT_THEME = "hackers-pub"
+NUMBERS = "1234567890"    # the keys of the first ten themes
 look = Look(engine.load_themes(user=False)[DEFAULT_THEME])
 
 
@@ -1561,7 +1562,7 @@ class LiveMenu:
             cv.fill(row, self.x0, self.LW, tc(look.fg, bg))
             arrow_color = look.accent if int(t * 3) % 2 else look.white
             x = cv.put(row, self.x0, " ► " if chosen else "   ", tc(arrow_color, bg, True))
-            x = cv.put(row, x, f"{idx + 1} " if idx < 9 else "  ", tc(look.second, bg))
+            x = cv.put(row, x, f"{NUMBERS[idx]} " if idx < len(NUMBERS) else "  ", tc(look.second, bg))
             x = cv.put(row, x, short_name(name, self.LW - (17 if self.swatches else 7)), tc(look.white if chosen else look.fg, bg, chosen))
             if self.swatches:
                 x = cv.put(row, x, " ", tc(look.fg, bg))
@@ -1723,8 +1724,8 @@ class LiveMenu:
             self.sel = n - 1
         elif key in ("enter", " "):
             self.install(self.sel)
-        elif len(key) == 1 and key in "123456789" and int(key) <= n:
-            self.install(int(key) - 1)
+        elif len(key) == 1 and key in NUMBERS[:n]:
+            self.install(NUMBERS.index(key))
         elif key in ("x", "X"):
             self.install(self.names.index(engine.pick_random(self.themes)))
         elif key in ("n", "N"):
@@ -1804,8 +1805,8 @@ def plain_menu():
     banner()
     engine.cmd_list(themes)
     print()
-    for i, name in enumerate(names[:9], 1):
-        print(f"  [{i}] {name}")
+    for key, name in zip(NUMBERS, names):
+        print(f"  [{key}] {name}")
     print("  [x] random theme\n  [n] play snake\n  [r] reset to original\n  [q] quit\n")
     rows, cols = term_size()
     if can_animate() and not live_ok():
@@ -1822,8 +1823,8 @@ def plain_menu():
         return engine.say(*engine.reset_all())
     if choice == "x":
         return engine.say(*engine.apply_theme(engine.pick_random(themes), themes))
-    if choice.isdigit() and 1 <= int(choice) <= min(len(names), 9):
-        return engine.say(*engine.apply_theme(names[int(choice) - 1], themes))
+    if len(choice) == 1 and choice in NUMBERS[:len(names)]:
+        return engine.say(*engine.apply_theme(names[NUMBERS.index(choice)], themes))
     print(f"Unknown choice: {choice}", file=sys.stderr)
     return 1
 

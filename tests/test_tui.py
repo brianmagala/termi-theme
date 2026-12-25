@@ -147,7 +147,7 @@ class LookTest(unittest.TestCase):
             background = "48;2;{};{};{}".format(*tui.engine.rgb(theme["bg"]))
             self.assertTrue(all(style.endswith(background) for style in styles), name)
             seen.add(tui.look.accent)
-        self.assertEqual(len(seen), 7)
+        self.assertEqual(len(seen), 13)
 
 
 class MenuTest(unittest.TestCase):
@@ -209,6 +209,28 @@ class MenuTest(unittest.TestCase):
         menu.themes[names[0]] = menu.themes["prism"]
         for size, expected in (((16, 60), "my-very-…me-1 "), ((24, 80), "my-very-…me-1 "), ((30, 120), names[0])):
             self.assertIn(expected, "\n".join(self.screen(menu, size)), size)
+
+    def test_number_keys(self):
+        menu = tui.LiveMenu(None, False)
+        menu.names, picked = [f"theme-{n}" for n in range(1, 13)], []
+        menu.themes = dict.fromkeys(menu.names, menu.themes["prism"])
+        menu.install = picked.append
+        text = "\n".join(self.screen(menu, (30, 100)))
+        self.assertIn("9 theme-9 ", text)
+        self.assertIn("0 theme-10 ", text)
+        for key in "190":
+            menu.handle(key)
+        self.assertEqual(picked, [0, 8, 9])               # 0 is the tenth, not the last
+        del menu.names[9:]
+        menu.handle("0")
+        self.assertEqual(len(picked), 3)
+
+    def test_every_theme_is_readable(self):
+        for name, theme in tui.engine.load_themes(user=False).items():
+            for i, color in enumerate([theme["fg"], theme["cursor"], *theme["palette"]], -2):
+                if i != 0:                            # palette 0 is black, for backgrounds
+                    least = 2.7 if i == 8 else 5      # palette 8 is for dimmed text
+                    self.assertGreaterEqual(tui.contrast(theme["bg"], color), least, (name, i))
 
     def test_contrast(self):
         self.assertAlmostEqual(tui.contrast("#000000", "#ffffff"), 21)

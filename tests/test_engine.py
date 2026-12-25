@@ -75,8 +75,9 @@ class Sandbox(unittest.TestCase):
 class Themes(Sandbox):
     def test_builtin_themes(self):
         themes = self.tt.load_themes()
-        self.assertEqual(list(themes)[:7], ["matrix", "ghost", "bloodmoon", "cyberpunk", "amber",
-                                           "hackers-pub", "prism"])
+        self.assertEqual(list(themes)[:13], ["matrix", "ghost", "bloodmoon", "cyberpunk", "amber",
+                                           "hackers-pub", "prism", "synthwave", "ice", "toxic",
+                                           "heist", "blackout", "aurora"])
         for theme in themes.values():
             self.assertEqual(len(theme["palette"]), 16)
         self.assertEqual(themes["prism"]["cursor"], "#ff3df2")
@@ -261,12 +262,13 @@ class Shell(Sandbox):
 
 class CommandLine(Sandbox):
     def run_cli(self, *args):
-        env = dict(os.environ, PATH=f"{self.bin}:/usr/bin:/bin")
+        # Only the fake terminals are on PATH: the real gsettings would change
+        # the GNOME Terminal of whoever runs the tests, whatever HOME says.
         return subprocess.run([sys.executable, str(ROOT / "termi_theme.py"), *args],
-                              capture_output=True, text=True, env=env, timeout=60)
+                              capture_output=True, text=True, timeout=60)
 
     def test_basic_commands(self):
-        self.assertIn("2.0.0", self.run_cli("--version").stdout)
+        self.assertIn("2.1.0", self.run_cli("--version").stdout)
         self.assertIn("prism", self.run_cli("names").stdout.split())
         listing = self.run_cli("list").stdout
         self.assertNotIn("\033", listing)                         # no colors when piped
@@ -298,7 +300,7 @@ class CommandLine(Sandbox):
         self.assertIn("my-neon", self.run_cli("names").stdout.split())
 
     def test_sudo_is_refused(self):
-        env = dict(os.environ, PATH=f"{self.bin}:/usr/bin:/bin", SUDO_USER="someone")
+        env = dict(os.environ, SUDO_USER="someone")
         result = subprocess.run([sys.executable, str(ROOT / "termi_theme.py"), "apply", "prism"],
                                 capture_output=True, text=True, env=env)
         self.assertEqual(result.returncode, 1)

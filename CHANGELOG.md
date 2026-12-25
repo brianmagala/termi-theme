@@ -2,6 +2,20 @@
 
 All notable changes to termi-theme. Versions follow [Semantic Versioning](https://semver.org).
 
+## 2.1.0 - 2026-12-25
+
+### Added
+- **Six themes**, which makes thirteen:
+  - synthwave: 80s sunset orange and hot pink on dark purple;
+  - ice: glacier blue and frost white on deep navy;
+  - toxic: acid yellow-green on near-black;
+  - heist: vault gold and money green on black;
+  - blackout: black, white and grey, where only red has a color;
+  - aurora: green, teal and violet on a night sky.
+- `0` in the menu picks the tenth theme.
+- **A signed apt repository**, so `sudo apt install termi-theme` works and
+  updates arrive with `apt upgrade`. The README has the setup.
+
 ## 2.0.0 - 2026-12-24
 
 ### Added
@@ -42,7 +56,7 @@ All notable changes to termi-theme. Versions follow [Semantic Versioning](https:
   - `auto <day> <night>`: switches themes with the time of day.
 - **Packaging:**
   - Tab completion for bash, zsh, fish and PowerShell.
-  - A man page and a signed release checksum file.
+  - A man page and a release checksum file (`SHA256SUMS`).
   - CI on Linux and Windows.
 - **Windows:** the same features in `termi_theme.ps1`. It runs with
   PowerShell 7 when that is installed, otherwise with Windows PowerShell 5.1.

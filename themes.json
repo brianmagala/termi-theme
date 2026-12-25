@@ -40,5 +40,41 @@
     "bg": "#07060f", "fg": "#f5f3ff", "cursor": "#ff3df2",
     "palette": ["#1a1830", "#ff3366", "#2bff88", "#ffd23f", "#3d8bff", "#c86bff", "#19e3ff", "#e8e6f5",
                 "#5a5679", "#ff7a9c", "#7dffb8", "#ffe680", "#82b4ff", "#e0a6ff", "#8cf2ff", "#ffffff"]
+  },
+  "synthwave": {
+    "about": "80s sunset: orange and hot pink on dark purple",
+    "bg": "#170a2b", "fg": "#ffe3f1", "cursor": "#ff8b3d",
+    "palette": ["#2b1650", "#ff4766", "#3dffb0", "#ffd166", "#5f94ff", "#b98aff", "#ff5fb7", "#f0d9ee",
+                "#735c9e", "#ff8095", "#8affd0", "#ffe59a", "#96b8ff", "#d6b8ff", "#ff9ad3", "#fff7fc"]
+  },
+  "ice": {
+    "about": "Glacier blue and frost white on deep navy",
+    "bg": "#061223", "fg": "#e6f4ff", "cursor": "#4fb4ff",
+    "palette": ["#10233d", "#ff6680", "#6fe8c0", "#f5dc8c", "#5a9dff", "#a9a4ff", "#b0ecff", "#d3e6f5",
+                "#56749a", "#ff93a5", "#a2f5da", "#ffecb3", "#8fc2ff", "#ccc9ff", "#d8f6ff", "#ffffff"]
+  },
+  "toxic": {
+    "about": "Acid yellow-green on near-black, with a violet spill",
+    "bg": "#0a0d04", "fg": "#e2f5b8", "cursor": "#c8ff00",
+    "palette": ["#1a210c", "#ff4d3d", "#5dff3b", "#f2f000", "#4aa8ff", "#b45cff", "#2dffa0", "#cfe0a8",
+                "#64743c", "#ff8272", "#9bff7d", "#fbff6b", "#86c6ff", "#d29bff", "#86ffc9", "#fbffee"]
+  },
+  "heist": {
+    "about": "Vault gold and money green on black",
+    "bg": "#080704", "fg": "#f3e3b0", "cursor": "#ffc81f",
+    "palette": ["#1d190e", "#ff5a45", "#2fd673", "#f5b700", "#6fa8dc", "#e08fd0", "#3ddc84", "#dccb9a",
+                "#776a45", "#ff8a78", "#74eda6", "#ffe07a", "#a3c9f0", "#f0b8e4", "#8df5c0", "#fffbe8"]
+  },
+  "blackout": {
+    "about": "Stealth black, white and grey: only red has a color",
+    "bg": "#050505", "fg": "#d9d9d9", "cursor": "#ffffff",
+    "palette": ["#1a1a1a", "#ff3344", "#b4b4b4", "#e4e4e4", "#949494", "#c4c4c4", "#8a8a8a", "#d0d0d0",
+                "#626262", "#ff5c69", "#cccccc", "#f2f2f2", "#adadad", "#dedede", "#a3a3a3", "#ffffff"]
+  },
+  "aurora": {
+    "about": "Northern lights: green, teal and violet on a night sky",
+    "bg": "#060b1a", "fg": "#dff7f0", "cursor": "#a97bff",
+    "palette": ["#12203a", "#ff5c8a", "#4dffa6", "#ffe08a", "#5c9dff", "#c07bff", "#35f2c2", "#cfe8e4",
+                "#55709a", "#ff8fb0", "#8affc8", "#ffecb5", "#94c0ff", "#d9b0ff", "#86ffe0", "#f8fffd"]
   }
 }
