@@ -147,7 +147,7 @@ class LookTest(unittest.TestCase):
             background = "48;2;{};{};{}".format(*tui.engine.rgb(theme["bg"]))
             self.assertTrue(all(style.endswith(background) for style in styles), name)
             seen.add(tui.look.accent)
-        self.assertEqual(len(seen), 10)
+        self.assertEqual(len(seen), 13)
 
 
 class MenuTest(unittest.TestCase):

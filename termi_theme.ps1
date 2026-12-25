@@ -9,7 +9,7 @@
 # with [char], so Windows PowerShell 5.1 reads it correctly.
 
 $ErrorActionPreference = 'Stop'
-$Version = '2.0.0'
+$Version = '2.1.0'
 $Url = 'github.com/brianmagala/termi-theme'
 $E = [char]27
 $Here = Split-Path -Parent $PSCommandPath

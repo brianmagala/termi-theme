@@ -2,13 +2,19 @@
 
 All notable changes to termi-theme. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 2.1.0 - 2026-12-25
 
 ### Added
-- **Three themes:** synthwave (80s sunset orange and hot pink on dark
-  purple), ice (glacier blue and frost white on deep navy) and toxic (acid
-  yellow-green on near-black).
+- **Six themes**, which makes thirteen:
+  - synthwave: 80s sunset orange and hot pink on dark purple;
+  - ice: glacier blue and frost white on deep navy;
+  - toxic: acid yellow-green on near-black;
+  - heist: vault gold and money green on black;
+  - blackout: black, white and grey, where only red has a color;
+  - aurora: green, teal and violet on a night sky.
 - `0` in the menu picks the tenth theme.
+- **A signed apt repository**, so `sudo apt install termi-theme` works and
+  updates arrive with `apt upgrade`. The README has the setup.
 
 ## 2.0.0 - 2026-12-24
 

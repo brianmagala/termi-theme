@@ -19,7 +19,7 @@ function Check([string]$what, [bool]$ok) {
 try {
     # --- anywhere ---------------------------------------------------------
     $themes = Get-Themes
-    Check 'ten built-in themes, prism among them' ($themes.Count -eq 10 -and $themes.Contains('prism'))
+    Check 'thirteen built-in themes, prism among them' ($themes.Count -eq 13 -and $themes.Contains('prism'))
     Check 'themes have 16 colors' (@($themes.Values | Where-Object { $_.Palette.Count -ne 16 }).Count -eq 0)
 
     foreach ($format in $Formats) {
@@ -73,7 +73,7 @@ try {
         }
     }
     Check 'boot screen: drawn in every theme at every size' $drawn
-    Check 'every theme has its own accent' ($accents.Count -eq 10)
+    Check 'every theme has its own accent' ($accents.Count -eq 13)
 
     $m = @{ Themes = $themes; Names = @($themes.Keys); Current = 'prism'; Sel = 6; Scroll = 0; Mode = 'menu'; Who = 'me@pc'
         Targets = 'this window'; Facts = @(, @('System', (Get-OsName))); Best = 0; Msg = ''; MsgKind = ''; Life = (New-Life); LogoWidth = 62 }

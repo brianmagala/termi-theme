@@ -16,8 +16,9 @@
 
 ## Why termi-theme
 
-- **Ten themes:** matrix, ghost, bloodmoon, cyberpunk, amber, hackers-pub,
-  prism, synthwave, ice and toxic. Each one is tuned for bright text on a dark background.
+- **Thirteen themes:** matrix, ghost, bloodmoon, cyberpunk, amber,
+  hackers-pub, prism, synthwave, ice, toxic, heist, blackout and aurora.
+  Each one is tuned for bright text on a dark background.
 - **Each theme is the whole show:** its own boot screen (matrix rain, the
   decrypting logo and the `$` loader), its own menu colors and its own snake.
 - **Every terminal you have:** QTerminal (Kali's default), GNOME Terminal,
@@ -48,8 +49,20 @@
 
 ### Kali, Debian, Ubuntu and other apt systems
 
-    wget https://github.com/brianmagala/termi-theme/releases/latest/download/termi-theme_2.0.0_all.deb
-    sudo apt install ./termi-theme_2.0.0_all.deb
+Add the termi-theme repository (once):
+
+    sudo wget -O /etc/apt/keyrings/termi-theme.asc https://brianmagala.github.io/termi-theme/apt/termi-theme.asc
+    echo "deb [signed-by=/etc/apt/keyrings/termi-theme.asc] https://brianmagala.github.io/termi-theme/apt ./" | sudo tee /etc/apt/sources.list.d/termi-theme.list
+    sudo apt update
+
+Then install it. New versions arrive with `apt upgrade`:
+
+    sudo apt install termi-theme
+
+Or install the package by itself, without the repository:
+
+    wget https://github.com/brianmagala/termi-theme/releases/latest/download/termi-theme_2.1.0_all.deb
+    sudo apt install ./termi-theme_2.1.0_all.deb
 
 ### Windows 10 and 11
 
@@ -57,7 +70,7 @@ With [Scoop](https://scoop.sh):
 
     scoop install https://github.com/brianmagala/termi-theme/releases/latest/download/termi-theme.json
 
-Or download `termi-theme_2.0.0_windows.zip` from the
+Or download `termi-theme_2.1.0_windows.zip` from the
 [latest release](https://github.com/brianmagala/termi-theme/releases/latest).
 Unzip it, open cmd or PowerShell in the folder and run:
 
@@ -94,7 +107,7 @@ run `.\termi-theme.cmd` instead of the `setup` line.
     termi-theme reset                # back to your original colors
 
 In the menu, use the arrow keys (or `j`/`k`) and Enter, or press a number
-(`0` is the tenth theme).
+(`0` is the tenth theme; use the arrow keys for the rest).
 On Linux you can also click a theme. Other keys:
 
 | Key | Does |
@@ -205,7 +218,8 @@ into.
 
 **How do I remove it?**
 Run `termi-theme reset` first, then:
-- Linux: `sudo apt remove termi-theme`.
+- Linux: `sudo apt remove termi-theme`. If you added the repository, also
+  `sudo rm /etc/apt/sources.list.d/termi-theme.list /etc/apt/keyrings/termi-theme.asc`.
 - Windows: `termi-theme uninstall`. It resets your colors, removes the
   files and takes the folder off your PATH.
 
